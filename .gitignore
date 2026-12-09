@@ -1,0 +1,37 @@
+.venv/
+__pycache__/
+sorted_bed_file_per_sample/
+*.bed
+*.bed.gz
+!tests/*.bed
+
+# build intermediates for the papers
+paper/*.html
+paper/build/
+submission/**/*.html
+submission/joss/paper_preview.md
+submission/biorxiv/KaryoSort_preprint.md
+
+# course material and course-data results: never publish (no permission; see paper v5)
+course_private/
+/*.pdf
+gdc_manifest.txt
+gdc_sample_sheet.tsv
+tcga_data.tar.gz
+reference.hist
+OTHER_PROJECTS_PLAN.md
+run_all_samples.sh
+report/
+paper/draft.md
+paper/make_report_figures.py
+paper/figures/report/
+# submission drafts not meant for the public repository (JOSS paper.md and paper.bib stay)
+submission/emails/
+submission/bmc_bioinformatics/
+submission/bioinformatics_app_note/
+submission/biorxiv/
+submission/SUBMISSION_GUIDE.md
+submission/SUBMISSION_STEPS.docx
+
+# standalone public repository (pushed separately)
+github_release/

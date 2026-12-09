@@ -1,0 +1,138 @@
+################ native tests
+passed: 32  failed: 0
+################ python tests
+passed: 17  failed: 0
+################ ccre
+dataset: ccre.bed.gz   lines: 1063878  repeats: 3  glds-mem: default
+| task / method | wall s per run (peak RSS MB) | median (s) | status |
+|---|---|---:|---|
+| A1_GLDS-C | 0.20 (132) 0.20 (131) 0.20 (132) | 0.20 | ok |
+| A1_GLDS-Rust | 0.20 (133) 0.20 (132) 0.20 (133) | 0.20 | ok |
+| A1_GLDS-py | 0.60 (412) 0.50 (420) 0.60 (420) | 0.60 | ok |
+| A2_GNU_sort | 0.70 (226) 0.70 (226) 0.70 (226) | 0.70 | ok |
+| A3_bedtk | 0.70 (106) 0.70 (106) 0.70 (106) | 0.70 | ok |
+| A4_gsort | 1.10 (167) 1.20 (171) 1.10 (167) | 1.10 | ok |
+| A5_grit | 0.50 (136) 0.50 (140) 0.50 (138) | 0.50 | ok |
+| A6_bedtools | 1.40 (437) 1.30 (437) 1.40 (437) | 1.40 | ok |
+| B1_GLDS-C | 0.10 (132) 0.10 (131) 0.10 (131) | 0.10 | ok |
+| B1_GLDS-Rust | 0.10 (132) 0.10 (133) 0.10 (133) | 0.10 | ok |
+| B1_GLDS-py | 0.50 (299) 0.60 (299) 0.61 (299) | 0.60 | ok |
+| B2_GNU_sort | 0.40 (224) 0.30 (223) 0.40 (223) | 0.40 | ok |
+| B3_sort-bed | 0.60 (84) 0.60 (84) 0.60 (84) | 0.60 | ok |
+| B4_bedSort | 0.90 (141) 0.90 (141) 0.90 (141) | 0.90 | ok |
+| B5_grit | 0.20 (142) 0.20 (139) 0.20 (137) | 0.20 | ok |
+
+correctness (A vs A2_GNU_sort; B vs B2_GNU_sort): same line multiset | (chrom,start) order | (chrom,start,end) order | byte-identical
+  A_glds_c.bed      yes  | yes  | yes  | yes
+  A_glds_rs.bed     yes  | yes  | yes  | yes
+  A_glds_py.bed     yes  | yes  | yes  | yes
+  A_bedtk.bed       yes  | yes  | yes  | yes
+  A_gsort.bed       yes  | yes  | yes  | yes
+  A_grit.bed        yes  | yes  | yes  | yes
+  A_bedtools.bed    yes  | yes  | yes  | yes
+  B_glds_c.bed      yes  | yes  | yes  | yes
+  B_glds_rs.bed     yes  | yes  | yes  | yes
+  B_glds_py.bed     yes  | yes  | yes  | yes
+  B_sortbed.bed     yes  | yes  | yes  | yes
+  B_bedsort.bed     yes  | yes  | yes  | yes
+  B_grit.bed        yes  | yes  | yes  | yes
+################ rmsk
+dataset: rmsk.bed.gz   lines: 5683690  repeats: 3  glds-mem: default
+| task / method | wall s per run (peak RSS MB) | median (s) | status |
+|---|---|---:|---|
+| A1_GLDS-C | 0.50 (560) 0.50 (561) 0.50 (560) | 0.50 | ok |
+| A1_GLDS-Rust | 0.50 (562) 0.50 (563) 0.50 (563) | 0.50 | ok |
+| A1_GLDS-py | 0.81 (1015) 0.80 (1065) 0.80 (1023) | 0.80 | ok |
+| A2_GNU_sort | 3.40 (1153) 3.50 (1153) 3.80 (1154) | 3.50 | ok |
+| A3_bedtk | 3.60 (408) 3.50 (408) 3.80 (408) | 3.60 | ok |
+| A4_gsort | 6.50 (737) 6.21 (736) 6.10 (739) | 6.21 | ok |
+| A5_grit | 2.30 (576) 2.40 (591) 2.40 (590) | 2.40 | ok |
+| A6_bedtools | 9.51 (2608) 9.11 (2608) 8.81 (2608) | 9.11 | ok |
+| B1_GLDS-C | 0.30 (538) 0.20 (538) 0.30 (538) | 0.30 | ok |
+| B1_GLDS-Rust | 0.20 (541) 0.20 (541) 0.30 (541) | 0.20 | ok |
+| B1_GLDS-py | 0.80 (652) 0.80 (650) 0.90 (651) | 0.80 | ok |
+| B2_GNU_sort | 2.20 (1141) 2.00 (1141) 2.00 (1141) | 2.00 | ok |
+| B3_sort-bed | 3.10 (321) 3.00 (321) 3.10 (321) | 3.10 | ok |
+| B4_bedSort | 5.20 (664) 4.70 (664) 5.10 (665) | 5.10 | ok |
+| B5_grit | 1.00 (586) 0.90 (596) 0.90 (588) | 0.90 | ok |
+
+correctness (A vs A2_GNU_sort; B vs B2_GNU_sort): same line multiset | (chrom,start) order | (chrom,start,end) order | byte-identical
+  A_glds_c.bed      yes  | yes  | yes  | yes
+  A_glds_rs.bed     yes  | yes  | yes  | yes
+  A_glds_py.bed     yes  | yes  | yes  | yes
+  A_bedtk.bed       yes  | yes  | NO   | no
+  A_gsort.bed       yes  | yes  | yes  | yes
+  A_grit.bed        yes  | yes  | yes  | yes
+  A_bedtools.bed    yes  | yes  | NO   | no
+  B_glds_c.bed      yes  | yes  | yes  | yes
+  B_glds_rs.bed     yes  | yes  | yes  | yes
+  B_glds_py.bed     yes  | yes  | yes  | yes
+  B_sortbed.bed     yes  | yes  | yes  | yes
+  B_bedsort.bed     yes  | yes  | NO   | no
+  B_grit.bed        yes  | yes  | yes  | yes
+################ snp151common
+dataset: snp151common.bed.gz   lines: 15175044  repeats: 3  glds-mem: 9G
+| task / method | wall s per run (peak RSS MB) | median (s) | status |
+|---|---|---:|---|
+| A1_GLDS-C | 24.96 (7373) 13.33 (7373) 31.26 (7373) | 24.96 | ok |
+| A1_GLDS-Rust | 24.94 (7373) 31.75 (7373) 30.45 (7368) | 30.45 | ok |
+| A1_GLDS-py | 23.87 (8601) 15.45 (8319) 23.35 (8541) | 23.35 | ok |
+| A2_GNU_sort | 64.08 (3990) 60.68 (3990) 67.10 (3990) | 64.08 | ok |
+| A3_bedtk | 44.05 (6187) 38.44 (6187) 45.75 (6187) | 44.05 | ok |
+| A4_gsort | 58.47 (4067) 53.26 (4062) 49.85 (3860) | 53.26 | ok |
+| A5_grit | | - | FAILED (memory limit 11 GiB) |
+| A6_bedtools | | - | FAILED: Differing number of BED fields encountered at line: 2.  Exiting... |
+| B1_GLDS-C | 12.93 (6252) 15.74 (6252) 26.66 (6252) | 15.74 | ok |
+| B1_GLDS-Rust | 16.74 (6253) 15.23 (6253) 20.14 (6252) | 16.74 | ok |
+| B1_GLDS-py | 28.57 (11604) 76.43 (11046) 55.29 (10164) | 55.29 | ok |
+| B2_GNU_sort | 67.73 (3990) 71.96 (3990) 59.20 (3990) | 67.73 | ok |
+| B3_sort-bed | | - | FAILED: Error on line 17 in /home/apoor/qbs/extout/snp/plain.bed. Genomic end coordinate |
+| B4_bedSort | 43.85 (6908) 43.89 (6907) 35.35 (6908) | 43.85 | ok |
+| B5_grit | 20.02 (6672) 21.63 (6683) 18.73 (6841) | 20.02 | ok |
+
+correctness (A vs A2_GNU_sort; B vs B2_GNU_sort): same line multiset | (chrom,start) order | (chrom,start,end) order | byte-identical
+  A_glds_c.bed      yes  | yes  | yes  | yes
+  A_glds_rs.bed     yes  | yes  | yes  | yes
+  A_glds_py.bed     yes  | yes  | yes  | yes
+  A_bedtk.bed       yes  | yes  | NO   | no
+  A_gsort.bed       yes  | yes  | yes  | no
+  B_glds_c.bed      yes  | yes  | yes  | yes
+  B_glds_rs.bed     yes  | yes  | yes  | yes
+  B_glds_py.bed     yes  | yes  | yes  | yes
+  B_bedsort.bed     yes  | yes  | NO   | no
+  B_grit.bed        NO   | NO   | NO   | no
+################ atac_pbmc10k
+dataset: atac_pbmc10k.bed.gz   lines: 257638540  repeats: 1  glds-mem: default
+| task / method | wall s per run (peak RSS MB) | median (s) | status |
+|---|---|---:|---|
+| A1_GLDS-C | | - | declined: over memory budget (exit 3) |
+| A1_GLDS-Rust | | - | declined: over memory budget (exit 3) |
+| A1_GLDS-py | 109.05 (4129) | 109.05 | ok |
+| A2_GNU_sort | 311.37 (4097) | 311.37 | ok |
+| A3_bedtk | | - | FAILED:      29971 Segmentation fault         | /home/apoor/tools/bedtk/bedtk sort -s /h |
+| A4_gsort | 325.93 (6520) | 325.93 | ok |
+| A5_grit | | - | FAILED (memory limit 11 GiB) |
+
+correctness (A vs A2_GNU_sort; B vs B2_GNU_sort): same line multiset | (chrom,start) order | (chrom,start,end) order | byte-identical
+  A_glds_py.bed     yes  | yes  | yes  | yes
+  A_gsort.bed       yes  | yes  | yes  | no
+################ scaling
+| lines | method | runs: wall s (peak RSS MB) | median (s) | status |
+|---:|---|---|---:|---|
+| 14000000 | GLDS-py | 1.21 (1522) 1.21 (1552) 1.35 (1606) | 1.21 | ok |
+| 14000000 | GLDS-C | 0.92 (810) 0.95 (810) 0.90 (810) | 0.92 | ok |
+| 14000000 | GLDS-Rust | 0.95 (811) 2.40 (811) 1.12 (810) | 1.12 | ok |
+| 14000000 | grit | 5.20 (1174) 4.90 (1175) 4.78 (1199) | 4.90 | ok |
+| 28000000 | GLDS-py | 1.79 (2411) 1.50 (2396) 1.40 (2367) | 1.50 | ok |
+| 28000000 | GLDS-C | 1.29 (1620) 4.03 (1621) 1.30 (1620) | 1.30 | ok |
+| 28000000 | GLDS-Rust | 1.14 (1621) 1.22 (1621) 1.16 (1621) | 1.16 | ok |
+| 28000000 | grit | 9.92 (2362) 9.31 (2402) 9.33 (2334) | 9.33 | ok |
+| 56000000 | GLDS-py | 3.21 (4143) 2.74 (4102) 2.99 (4171) | 2.99 | ok |
+| 56000000 | GLDS-C | 2.63 (3241) 2.01 (3242) 2.06 (3242) | 2.06 | ok |
+| 56000000 | GLDS-Rust | 2.00 (3241) 1.91 (3241) 2.49 (3241) | 2.00 | ok |
+| 56000000 | grit | 18.65 (4506) 18.09 (4522) 19.57 (4514) | 18.65 | ok |
+| 112000000 | GLDS-py | 11.52 (7627) 11.16 (7701) | 11.16 | ok |
+| 112000000 | GLDS-C | 4.29 (6482) 14.67 (6482) | 4.29 | ok |
+| 112000000 | GLDS-Rust | 11.87 (6483) 9.65 (6482) | 9.65 | ok |
+| 112000000 | grit | | - | FAILED:      37257 Aborted                    | /home/apoor/.cargo/bin/grit so |
+ALL DONE Fri Nov  6 09:04:43 UTC 2026

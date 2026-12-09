@@ -1,0 +1,41 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: System tools (mawk, GNU sort, gzip)
+        run: sudo apt-get update && sudo apt-get install -y mawk coreutils gzip
+      - name: Install KaryoSort + test dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install . polars
+      - name: Test suite (Python implementation and fallback engine)
+        run: PYTHON=.venv/bin/python bash tests/run_tests.sh
+
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System tools
+        run: sudo apt-get update && sudo apt-get install -y mawk coreutils gzip build-essential
+      - name: Python deps (reference outputs and synthetic data)
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install . polars
+      - name: Build C and Rust ports
+        run: bash native/build.sh "$PWD/build"
+      - name: Native test suite
+        run: PYTHON=.venv/bin/python TEST_TMP="$RUNNER_TEMP" bash native/test_native.sh "$PWD/build/bin"

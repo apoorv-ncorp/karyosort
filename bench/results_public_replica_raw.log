@@ -1,0 +1,136 @@
+################ properties
+110590143 /home/apoor/qbs/data/pub/atac14m/shuf.a.bed.gz
+110585552 /home/apoor/qbs/data/pub/atac14m/shuf.b.bed.gz
+lines 13835737 text 620829281 kept 13830986 kept_text 620618846 len_min 1 len_max 4684 max_start 248945774
+################ table1 (benchmark.sh)
+bench/benchmark.sh: line 4: set: pipefail: invalid option name
+bench/benchmark.sh: line 9: /home/apoor/qbs/.venv/bin/python: No such file or directory
+bash: /home/apoor/qbs/repo/bench/reference_sort.sh: No such file or directory
+bench/benchmark.sh: line 36: syntax error near unexpected token `$'do\r''
+bench/benchmark.sh: line 36: `for k in $(printf '%s\n' "${!CMD[@]}" | sort); do'
+################ stages
+  mode: memory
+  decompress+parse        0.633 s   61.2%
+  bucket+scatter          0.070 s    6.8%
+  sort                    0.027 s    2.6%
+  gather+write            0.263 s   25.5%
+  flush                   0.040 s    3.8%
+  TOTAL (in-process)      1.034 s
+  stats: N=13830986 buckets=3376 chi2=0.8866 max_bucket=25830
+  mode: memory
+  decompress+parse        0.498 s   58.2%
+  bucket+scatter          0.055 s    6.4%
+  sort                    0.022 s    2.6%
+  gather+write            0.246 s   28.8%
+  flush                   0.032 s    3.7%
+  TOTAL (in-process)      0.855 s
+  stats: N=13830986 buckets=3376 chi2=0.8866 max_bucket=25830
+  mode: memory
+  decompress+parse        0.884 s   67.1%
+  bucket+scatter          0.067 s    5.1%
+  sort                    0.029 s    2.2%
+  gather+write            0.275 s   20.8%
+  flush                   0.060 s    4.5%
+  TOTAL (in-process)      1.318 s
+  stats: N=13830986 buckets=3376 chi2=0.8866 max_bucket=25830
+--- floors
+import+decompress-only wall 0.39 s
+import+decompress-only wall 0.37 s
+import+decompress-only wall 0.41 s
+write 620618846 bytes (cat) wall 0.18 s
+write 620618846 bytes (cat) wall 0.13 s
+write 620618846 bytes (cat) wall 0.13 s
+################ ablation
+| variant | bucket+scatter (s) | sort (s) | bucket+sort (s) | total in-process (s) | buckets | chi2 | max bucket | identical |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| glds | 0.065 | 0.021 | 0.085 | 1.196 | 3376 | 0.887 | 25830 | yes |
+| kary+radix | 0.053 | 0.019 | 0.072 | 1.010 | 3376 | 0.887 | 25830 | yes |
+| equal+prior | 0.051 | 0.027 | 0.078 | 0.903 | 3360 | 1.252 | 37153 | yes |
+| msd-radix | 0.062 | 0.022 | 0.084 | 1.014 | 6144 | 3.346 | 34979 | yes |
+################ threads
+threads 1 best 2.32
+threads 2 best 2.43
+threads 4 best 1.72
+threads 8 best 1.18
+threads 16 best 1.10
+threads 24 best 1.12
+################ memory budgets
+  mode: external
+mem 128M wall 3.12 s peak 373648 KB
+  mode: external
+mem 128M wall 2.83 s peak 385584 KB
+  mode: external
+mem 256M wall 1.99 s peak 374244 KB
+  mode: external
+mem 256M wall 1.94 s peak 373700 KB
+  mode: external
+mem 512M wall 2.13 s peak 473140 KB
+  mode: external
+mem 512M wall 2.44 s peak 473468 KB
+  mode: memory
+mem auto wall 1.13 s peak 1769468 KB
+  mode: memory
+mem auto wall 1.21 s peak 1781316 KB
+################ all tools (bench_ext)
+dataset: shuf.a.bed.gz shuf.b.bed.gz   lines: 13835737  repeats: 3  glds-mem: default
+| task / method | wall s per run (peak RSS MB) | median (s) | status |
+|---|---|---:|---|
+| A1_GLDS-C | 0.90 (1017) 1.01 (1016) 0.80 (1017) | 0.90 | ok |
+| A1_GLDS-Rust | 0.90 (1017) 0.90 (1017) 1.00 (1017) | 0.90 | ok |
+| A1_GLDS-py | 1.71 (1735) 2.03 (1734) 1.41 (1746) | 1.71 | ok |
+| A2_GNU_sort | 11.42 (2946) 9.62 (2946) 9.32 (2946) | 9.62 | ok |
+| A3_bedtk | 8.91 (891) 8.51 (890) 8.61 (891) | 8.61 | ok |
+| A4_gsort | 15.52 (1782) 16.22 (1665) 15.82 (1780) | 15.82 | ok |
+| A5_grit | 5.40 (1379) 5.50 (1409) 5.20 (1433) | 5.40 | ok |
+| A6_bedtools | 21.42 (5934) 20.62 (5934) 21.32 (5934) | 21.32 | ok |
+| B1_GLDS-C | 0.50 (1015) 0.50 (1015) 0.50 (1015) | 0.50 | ok |
+| B1_GLDS-Rust | 0.50 (1015) 0.41 (1015) 0.40 (1015) | 0.41 | ok |
+| B1_GLDS-py | 1.11 (1184) 1.00 (1184) 1.00 (1183) | 1.00 | ok |
+| B2_GNU_sort | 6.21 (2913) 6.21 (2913) 6.01 (2913) | 6.21 | ok |
+| B3_sort-bed | 7.81 (742) 7.81 (743) 7.91 (742) | 7.81 | ok |
+| B4_bedSort | 13.22 (1691) 13.02 (1690) 13.32 (1690) | 13.22 | ok |
+| B5_grit | 2.10 (1378) 2.10 (1372) 2.11 (1459) | 2.10 | ok |
+
+correctness (A vs A2_GNU_sort; B vs B2_GNU_sort): same line multiset | (chrom,start) order | (chrom,start,end) order | byte-identical
+  A_glds_c.bed      yes  | yes  | yes  | yes
+  A_glds_rs.bed     yes  | yes  | yes  | yes
+  A_glds_py.bed     yes  | yes  | yes  | yes
+  A_bedtk.bed       yes  | yes  | NO   | no
+  A_gsort.bed       yes  | yes  | yes  | no
+  A_grit.bed        yes  | yes  | yes  | yes
+  A_bedtools.bed    yes  | yes  | NO   | no
+  B_glds_c.bed      yes  | yes  | yes  | yes
+  B_glds_rs.bed     yes  | yes  | yes  | yes
+  B_glds_py.bed     yes  | yes  | yes  | yes
+  B_sortbed.bed     yes  | yes  | yes  | no
+  B_bedsort.bed     yes  | yes  | NO   | no
+  B_grit.bed        yes  | yes  | yes  | yes
+ALL DONE Fri Nov  6 09:52:37 UTC 2026
+-rwxr-xr-x 1 apoor apoor  69384 Nov  6 09:53 karyosort-c
+-rwxr-xr-x 1 apoor apoor 584096 Nov  6 09:53 karyosort-rs
+################ python tests
+PASS  KaryoSort external mode (24M budget) == GNU reference (byte-identical)
+----
+passed: 17  failed: 0
+################ native tests
+----
+passed: 32  failed: 0
+################ wrapper smoke test
+/home/apoor/qbs/dbg/wr/X.standard.sorted.bed
+wrapper output == reference
+################ table1 public replica
+| method | wall time (s), 3 runs | median (s) | peak RSS (MB) | output == GNU stable reference |
+|---|---|---|---|---|
+| pdf_baseline | 15.80 15.93 15.84 | **15.84** | 202 | differs (tie order / format) |
+| gnu_tuned | 9.05 9.12 9.44 | **9.12** | 2946 | byte-identical |
+| uutils_tuned | 10.06 9.79 9.78 | **9.79** | 2531 | byte-identical |
+| bash_bucket | 6.36 6.44 6.27 | **6.36** | 121 | byte-identical |
+| polars | 2.95 3.07 2.82 | **2.95** | 5556 | byte-identical |
+| numpy_argsort | 3.37 2.72 2.90 | **2.90** | 2623 | byte-identical |
+| KaryoSort | 1.36 1.19 1.14 | **1.19** | 1752 | byte-identical |
+| KaryoSort_1thread | 2.54 2.38 2.43 | **2.43** | 1183 | byte-identical |
+| KaryoSort-C | 0.77 0.76 0.74 | **0.76** | 1017 | byte-identical |
+| KaryoSort-Rust | 0.80 0.76 0.79 | **0.79** | 1017 | byte-identical |
+| KaryoSort_external_512M | 2.14 2.12 2.33 | **2.14** | 463 | byte-identical |
+| bedtools_sort_g | 20.00 20.25 20.22 | **20.22** | 5934 | differs (tie order / format) |
+ALL DONE Fri Nov  6 09:58:57 UTC 2026

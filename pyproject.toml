@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "karyosort"
+version = "1.0.0"
+description = "Filter BED files to a chromosome selection and sort them in that order (then start, end) at near-I/O speed; byte-identical to `sort -s`."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Apoorv Singh", email = "apoorvsb@hotmail.com" }]
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "numba>=0.59",
+  "rapidgzip>=0.14",
+  "isal>=1.6",
+]
+keywords = ["bioinformatics", "BED", "genomic intervals", "sorting", "radix sort", "cfDNA"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: POSIX :: Linux",
+  "Topic :: Scientific/Engineering :: Bio-Informatics",
+  "Intended Audience :: Science/Research",
+]
+
+[project.optional-dependencies]
+bench = ["polars>=1.0"]
+
+[project.scripts]
+karyosort = "karyosort:main"
+
+[project.urls]
+Homepage = "https://github.com/OWNER/karyosort"
+Issues = "https://github.com/OWNER/karyosort/issues"
+
+[tool.setuptools]
+py-modules = ["karyosort"]

@@ -1,0 +1,21 @@
+[package]
+name = "karyosort-rs"
+version = "0.1.0"
+edition = "2021"
+description = "KaryoSort: filter + custom-chromosome-order stable BED sort (Rust port of karyosort.py)"
+license = "MIT"
+
+[[bin]]
+name = "karyosort-rs"
+path = "src/main.rs"
+
+[dependencies]
+libdeflate-sys = "1.26"   # same libdeflate source the C port is linked against
+libc = "0.2"
+memchr = "2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

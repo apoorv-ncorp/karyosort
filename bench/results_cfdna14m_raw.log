@@ -1,0 +1,247 @@
+uutils pinned: sort (uutils coreutils) 0.8.0; system: sort (uutils coreutils) 0.10.0; GNU: sort (GNU coreutils) 9.7
+################ prep Fri Dec  4 16:53:44 UTC 2026
+-rw-r--r-- 1 apoor apoor 70082735 Dec  4 16:54 shuf.a.bed.gz
+-rw-r--r-- 1 apoor apoor 70083344 Dec  4 16:54 shuf.b.bed.gz
+################ properties
+70082735 /home/apoor/qbs/data/pub/cfdna14m/shuf.a.bed.gz
+70083344 /home/apoor/qbs/data/pub/cfdna14m/shuf.b.bed.gz
+lines 13835737 text 426664221 kept 13780382 kept_text 424923202 len_min 2 len_max 431 max_start 248946357 frac_lt100 0.2614
+short_peak 53 long_peak 167 frac_in_24_700 0.99993
+off_selection_lines 55355 in 116 contigs
+chr13	39251910	39252041	.	60	-
+chr3	121937462	121937541	.	0	-
+chr5	94033622	94033689	.	17	+
+################ native tests
+----
+passed: 32  failed: 0
+################ table1 (benchmark.sh)
+| method | wall time (s), 3 runs | median (s) | peak RSS (MB) | output == GNU stable reference |
+|---|---|---|---|---|
+| pdf_baseline | 13.86 13.69 13.56 | **13.69** | 201 | differs (tie order / format) |
+| gnu_tuned | 8.52 8.07 7.93 | **8.07** | 2750 | byte-identical |
+| uutils_tuned | 8.10 7.95 8.32 | **8.10** | 2336 | byte-identical |
+| bash_bucket | 5.54 5.60 5.46 | **5.54** | 92 | byte-identical |
+| polars | 2.92 2.61 2.61 | **2.61** | 5502 | byte-identical |
+| numpy_argsort | 2.93 2.94 2.86 | **2.93** | 2083 | byte-identical |
+| KaryoSort | 1.00 1.06 1.03 | **1.03** | 1369 | byte-identical |
+| KaryoSort_1thread | 2.47 2.31 2.02 | **2.31** | 1001 | byte-identical |
+| KaryoSort-C | 0.57 0.58 0.64 | **0.58** | 831 | byte-identical |
+| KaryoSort-Rust | 0.62 0.57 0.57 | **0.57** | 831 | byte-identical |
+| KaryoSort_external_512M | 1.62 1.84 1.80 | **1.80** | 484 | byte-identical |
+| bedtools_sort_g | 16.56 15.83 15.70 | **15.83** | 5472 | differs (tie order / format) |
+bedtools sort -g: adjacent pairs with equal (chrom,start) but decreasing end: 36599
+################ stages
+  mode: memory
+  decompress+parse        0.479 s   60.7%
+  bucket+scatter          0.070 s    8.9%
+  sort                    0.016 s    2.0%
+  gather+write            0.195 s   24.8%
+  flush                   0.027 s    3.4%
+  TOTAL (in-process)      0.789 s
+  stats: N=13780382 buckets=3366 chi2=0.0823 max_bucket=32106
+wall 1.08 s
+  mode: memory
+  decompress+parse        0.553 s   59.0%
+  bucket+scatter          0.105 s   11.3%
+  sort                    0.030 s    3.2%
+  gather+write            0.201 s   21.5%
+  flush                   0.042 s    4.5%
+  TOTAL (in-process)      0.937 s
+  stats: N=13780382 buckets=3366 chi2=0.0823 max_bucket=32106
+wall 1.35 s
+  mode: memory
+  decompress+parse        0.507 s   58.4%
+  bucket+scatter          0.080 s    9.2%
+  sort                    0.024 s    2.8%
+  gather+write            0.214 s   24.7%
+  flush                   0.041 s    4.7%
+  TOTAL (in-process)      0.868 s
+  stats: N=13780382 buckets=3366 chi2=0.0823 max_bucket=32106
+wall 1.21 s
+--- start-up (import + JIT cache load, no data)
+startup wall 0.25 s
+startup wall 0.24 s
+startup wall 0.20 s
+--- floors
+import+decompress-only wall 0.32 s
+import+decompress-only wall 0.28 s
+import+decompress-only wall 0.28 s
+write 424923202 bytes (cat) wall 0.15 s
+write 424923202 bytes (cat) wall 0.08 s
+write 424923202 bytes (cat) wall 0.09 s
+################ ablation
+| variant | bucket+scatter (s) | sort (s) | bucket+sort (s) | total in-process (s) | buckets | chi2 | max bucket | identical |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| ks | 0.061 | 0.013 | 0.073 | 0.802 | 3366 | 0.082 | 32106 | yes |
+| kary+radix | 0.054 | 0.011 | 0.065 | 1.605 | 3366 | 0.082 | 32106 | yes |
+| equal+prior | 0.056 | 0.016 | 0.072 | 1.552 | 3360 | 0.357 | 32106 | yes |
+| msd-radix | 0.063 | 0.016 | 0.079 | 3.199 | 6144 | 1.296 | 32106 | yes |
+################ threads
+threads 1 best 2.05
+threads 2 best 1.82
+threads 4 best 1.17
+threads 8 best 0.92
+threads 16 best 0.87
+threads 24 best 0.89
+################ memory budgets
+  mode: external
+mem 128M wall 1.43 s peak 307512 KB
+  mode: external
+mem 128M wall 2.19 s peak 308016 KB
+mem 128M identical to reference
+  mode: external
+mem 256M wall 1.46 s peak 330528 KB
+  mode: external
+mem 256M wall 1.96 s peak 330128 KB
+mem 256M identical to reference
+  mode: external
+mem 512M wall 1.88 s peak 495092 KB
+  mode: external
+mem 512M wall 1.55 s peak 495220 KB
+mem 512M identical to reference
+  mode: memory
+mem auto wall 1.03 s peak 1425728 KB
+  mode: memory
+mem auto wall 0.91 s peak 1444800 KB
+mem auto identical to reference
+################ radix compare
+lines 13,835,737  selected 13,780,382
+correctness: lsd-radix-8, lsd-radix-11 and numpy argsort == KaryoSort (identical 13,780,382 locators)
+| threads | method | sort-stage time (s), median | notes |
+|---:|---|---:|---|
+| 24 | karyosort (buckets + scatter + per-bucket sort) | 0.105 | 3366 buckets, 1 scatter pass |
+| 24 | lsd-radix-8 | 0.235 | 7 full passes |
+| 24 | lsd-radix-11 | 0.192 | 6 full passes |
+| 1 | karyosort (buckets + scatter + per-bucket sort) | 0.276 | 3366 buckets, 1 scatter pass |
+| 1 | lsd-radix-8 | 0.557 | 7 full passes |
+| 1 | lsd-radix-11 | 0.447 | 6 full passes |
+| 1 | numpy stable argsort (timsort) | 1.438 | comparison sort |
+################ specialists (lexicographic order)
+| setting / method | wall time (s), 3 runs | median (s) | peak RSS (MB) |
+|---|---|---|---|
+| gz_1_zcat_sort-bed | 7.56 7.28 7.38 | **7.38** | 740 |
+| gz_2_KaryoSort | 1.10 0.94 0.93 | **0.94** | 1387 |
+| plain_1_sort-bed | 7.12 7.07 7.64 | **7.12** | 740 |
+| plain_2_gnu_sort | 5.60 5.30 5.81 | **5.60** | 2718 |
+| plain_3_uutils_sort | 4.70 4.55 4.49 | **4.55** | 2094 |
+| plain_4_KaryoSort | 0.90 0.88 3.11 | **0.90** | 996 |
+
+correctness vs GNU sort -s (cols 1-3: same interval order; full: byte-identical incl. tie order):
+  sortbed.bed      cols1-3 same  full differs    lines 13780382
+  sortbed_gz.bed   cols1-3 same  full differs    lines 13780382
+  uutils.bed       cols1-3 same  full identical  lines 13780382
+  ks_plain.bed     cols1-3 same  full identical  lines 13780382
+  ks_gz.bed        cols1-3 same  full identical  lines 13780382
+################ bedtk (selection order)
+| setting / method | wall time (s), 3 runs | median (s) | peak RSS (MB) |
+|---|---|---|---|
+| gz_1_zcat_mawk_bedtk | 8.07 7.92 15.66 | **8.07** | 888 |
+| gz_2_KaryoSort_1thread | 2.29 2.11 2.08 | **2.11** | 1001 |
+| gz_3_KaryoSort | 1.15 1.02 1.64 | **1.15** | 1420 |
+| plain_1_bedtk | 7.20 7.48 7.08 | **7.20** | 888 |
+| plain_2_KaryoSort_1thread | 1.89 1.68 1.65 | **1.68** | 987 |
+| plain_3_KaryoSort | 0.85 0.82 0.89 | **0.85** | 996 |
+
+correctness vs GNU stable reference in selection order:
+  bedtk.bed      (chrom,start) yes   (chrom,start,end) NO    same lines yes  byte-identical no
+  bedtk_gz.bed   (chrom,start) yes   (chrom,start,end) NO    same lines yes  byte-identical no
+  glds1.bed      (chrom,start) yes   (chrom,start,end) yes   same lines yes  byte-identical yes
+  ks.bed         (chrom,start) yes   (chrom,start,end) yes   same lines yes  byte-identical yes
+  glds1_gz.bed   (chrom,start) yes   (chrom,start,end) yes   same lines yes  byte-identical yes
+  ks_gz.bed      (chrom,start) yes   (chrom,start,end) yes   same lines yes  byte-identical yes
+  bedtk: adjacent pairs with equal (chrom,start) but decreasing end: 36426
+################ all tools (bench_ext)
+dataset: shuf.a.bed.gz shuf.b.bed.gz   lines: 13835737  repeats: 3  ks-mem: default
+| task / method | wall s per run (peak RSS MB) | median (s) | status |
+|---|---|---:|---|
+| A1_KaryoSort-C | 0.65 (831) 0.65 (830) 0.61 (831) | 0.65 | ok |
+| A1_KaryoSort-Rust | 0.62 (831) 0.57 (831) 0.53 (831) | 0.57 | ok |
+| A1_KaryoSort-py | 1.07 (1381) 1.06 (1384) 0.92 (1336) | 1.06 | ok |
+| A2_GNU_sort | 8.05 (2749) 8.16 (2750) 8.10 (2750) | 8.10 | ok |
+| A3_bedtk | 8.00 (888) 7.88 (888) 7.88 (888) | 7.88 | ok |
+| A4_gsort | 14.76 (1613) 13.47 (1438) 14.23 (1438) | 14.23 | ok |
+| A5_grit | 4.38 (1225) 4.49 (1216) 4.26 (1235) | 4.38 | ok |
+| A6_bedtools | 15.31 (5472) 15.79 (5472) 15.73 (5472) | 15.73 | ok |
+| B1_KaryoSort-C | 0.62 (826) 0.38 (827) 0.33 (827) | 0.38 | ok |
+| B1_KaryoSort-Rust | 0.36 (826) 0.38 (827) 0.37 (827) | 0.37 | ok |
+| B1_KaryoSort-py | 1.04 (997) 0.94 (994) 1.06 (996) | 1.04 | ok |
+| B2_GNU_sort | 6.39 (2718) 5.44 (2718) 5.61 (2718) | 5.61 | ok |
+| B3_sort-bed | 7.32 (740) 7.30 (740) 7.33 (740) | 7.32 | ok |
+| B4_bedSort | 12.90 (1475) 12.83 (1475) 12.74 (1475) | 12.83 | ok |
+| B5_grit | 2.20 (1192) 2.24 (1196) 2.11 (1218) | 2.20 | ok |
+
+correctness (A vs A2_GNU_sort; B vs B2_GNU_sort): same line multiset | (chrom,start) order | (chrom,start,end) order | byte-identical
+  A_ks_c.bed        yes  | yes  | yes  | yes
+  A_ks_rs.bed       yes  | yes  | yes  | yes
+  A_ks_py.bed       yes  | yes  | yes  | yes
+  A_bedtk.bed       yes  | yes  | NO   | no
+  A_gsort.bed       yes  | yes  | yes  | no
+  A_grit.bed        yes  | yes  | yes  | yes
+  A_bedtools.bed    yes  | yes  | NO   | no
+  B_ks_c.bed        yes  | yes  | yes  | yes
+  B_ks_rs.bed       yes  | yes  | yes  | yes
+  B_ks_py.bed       yes  | yes  | yes  | yes
+  B_sortbed.bed     yes  | yes  | yes  | no
+  B_bedsort.bed     yes  | yes  | NO   | no
+  B_grit.bed        yes  | yes  | yes  | yes
+################ uutils buffer check: cfDNA-14M, uutils 0.8.0
+uutils: sort (uutils coreutils) 0.8.0   GNU: sort (GNU coreutils) 9.7
+reference: 13780382 lines, 6 fields per line
+| -S | run | lines | lines with != 6 fields | same line multiset | byte-identical |
+|---|---:|---:|---:|---|---|
+| 1% | 1 | 13780383 | 2 | NO | NO |
+| 1% | 2 | 13780383 | 2 | NO | NO |
+| 1% | 3 | 13780383 | 2 | NO | NO |
+| 10% | 1 | 13780383 | 2 | NO | NO |
+| 10% | 2 | 13780383 | 2 | NO | NO |
+| 10% | 3 | 13780383 | 2 | NO | NO |
+| 40% | 1 | 13780383 | 2 | NO | NO |
+| 40% | 2 | 13780383 | 2 | NO | NO |
+| 40% | 3 | 13780383 | 2 | NO | NO |
+| 50M | 1 | 13780382 | 0 | yes | yes |
+| 50M | 2 | 13780382 | 0 | yes | yes |
+| 50M | 3 | 13780382 | 0 | yes | yes |
+| 1G | 1 | 13780382 | 0 | yes | yes |
+| 1G | 2 | 13780382 | 0 | yes | yes |
+| 1G | 3 | 13780382 | 0 | yes | yes |
+| 4G | 1 | 13780382 | 0 | yes | yes |
+| 4G | 2 | 13780382 | 0 | yes | yes |
+| 4G | 3 | 13780382 | 0 | yes | yes |
+| 6G | 1 | 13780382 | 0 | yes | yes |
+| 6G | 2 | 13780382 | 0 | yes | yes |
+| 6G | 3 | 13780382 | 0 | yes | yes |
+examples of broken lines:
+    broken line 7549971: chr9	17106148	17106303	.	
+    broken line 13780383: +
+    broken line 7549971: chr9	17106148	17106303	.	
+    broken line 13780383: +
+    broken line 7549971: chr9	17106148	17106303	.	
+    broken line 13780383: +
+################ uutils buffer check: cfDNA-14M, uutils 0.10.0 (system)
+uutils: sort (uutils coreutils) 0.10.0   GNU: sort (GNU coreutils) 9.7
+reference: 13780382 lines, 6 fields per line
+| -S | run | lines | lines with != 6 fields | same line multiset | byte-identical |
+|---|---:|---:|---:|---|---|
+| 1% | 1 | 13780382 | 0 | yes | yes |
+| 1% | 2 | 13780382 | 0 | yes | yes |
+| 40% | 1 | 13780382 | 0 | yes | yes |
+| 40% | 2 | 13780382 | 0 | yes | yes |
+| 4G | 1 | 13780382 | 0 | yes | yes |
+| 4G | 2 | 13780382 | 0 | yes | yes |
+################ uutils buffer check: ATAC-14M, uutils 0.8.0
+uutils: sort (uutils coreutils) 0.8.0   GNU: sort (GNU coreutils) 9.7
+reference: 13830986 lines, 5 fields per line
+| -S | run | lines | lines with != 5 fields | same line multiset | byte-identical |
+|---|---:|---:|---:|---|---|
+| 1% | 1 | 13830987 | 2 | NO | NO |
+| 1% | 2 | 13830987 | 2 | NO | NO |
+| 40% | 1 | 13830987 | 2 | NO | NO |
+| 40% | 2 | 13830987 | 2 | NO | NO |
+| 4G | 1 | 13830986 | 0 | yes | yes |
+| 4G | 2 | 13830986 | 0 | yes | yes |
+examples of broken lines:
+    broken line 1: 1
+    broken line 12561317: chr19	49817562	49817603	TTACCGCTCTCCAACC-
+    broken line 1: 1
+    broken line 12561317: chr19	49817562	49817603	TTACCGCTCTCCAACC-
+ALL DONE Fri Dec  4 17:18:17 UTC 2026
