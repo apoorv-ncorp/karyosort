@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.1 (2026-12-25)
+Repository cleanup for the archived release; **no changes to the code or its output**.
+- The manuscript, its build scripts and figures, and the journal-submission drafts are no longer in the repository; the manuscript is on bioRxiv. `paper/make_figures.py` stays.
+- The JOSS paper moved from `submission/joss/` to `paper/paper.md` and `paper/paper.bib`.
+- Removed unused files: `FUTURE_OPTIONS.md`, `selection.tsv`.
+- README: Zenodo DOI badge and citation; `CITATION.cff` lists the DOIs; `.zenodo.json` links the cfDNA-14M line index (doi:10.5281/zenodo.25615719).
+
 ## 1.1.0 (2026-12-25)
 **Install and platforms**
 - One-line installers for Linux and macOS (`install.sh`) and Windows (`install.ps1`). They install `karyosort`, `karyosort-rs` and `karyosort-verify` without administrator rights, verify SHA-256 checksums, and support `--uninstall`.

@@ -49,3 +49,19 @@ native/rust/target/
 # decorate-sort-undecorate baseline taken from the course's solution PDFs: kept locally, not published
 bench/pdf_baseline.sh
 bench/pdf_decorator.py
+
+# local research notes and reports
+research_notes/
+reports/
+
+# manuscript and journal-submission material: kept locally, not part of the software archive
+# (the manuscript is on bioRxiv; the JOSS paper stays in paper/paper.md and paper/paper.bib)
+paper/manuscript.*
+paper/build_docx.py
+paper/build_pdf.py
+paper/figures/
+paper/paper_preview.*
+submission/
+FUTURE_OPTIONS.md
+selection.tsv
+bench-ubuntu-*.zip

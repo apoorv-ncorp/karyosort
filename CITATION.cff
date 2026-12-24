@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use KaryoSort, please cite it as below."
 title: "KaryoSort: linear-time, byte-exact sorting of BED files in a user-defined chromosome order"
-version: 1.1.0
+version: 1.1.1
 date-released: 2026-12-25
 license: MIT
 doi: 10.5281/zenodo.25615686

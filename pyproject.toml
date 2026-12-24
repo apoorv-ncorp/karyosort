@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "karyosort"
-version = "1.1.0"
+version = "1.1.1"
 description = "Filter BED files to a chromosome selection and sort them in that order (then start, end) at near-I/O speed; byte-identical to `sort -s`."
 readme = "README.md"
 license = "MIT"

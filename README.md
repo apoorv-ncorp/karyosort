@@ -183,8 +183,7 @@ To rebuild cfDNA-14M exactly, use `bench/rebuild_cfdna14m.sh` with the line inde
 | `install.sh`, `install.ps1` | installers |
 | `tests/` | `test_cross_platform.py` (any OS) and `run_tests.sh` (Linux, against GNU sort) |
 | `bench/` | benchmark harnesses and results of the paper |
-| `paper/` | manuscript, figures and their build scripts |
-| `submission/joss/` | JOSS paper |
+| `paper/` | JOSS paper (`paper.md`, `paper.bib`) and `make_figures.py`, which draws the figures of the full manuscript (on bioRxiv) |
 
 ## Development
 
