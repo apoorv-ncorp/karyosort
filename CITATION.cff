@@ -4,7 +4,7 @@ title: "KaryoSort: linear-time, byte-exact sorting of BED files in a user-define
 version: 1.0.0
 date-released: 2026-11-06
 license: MIT
-repository-code: "https://github.com/OWNER/karyosort"
+repository-code: "https://github.com/apoorv-ncorp/karyosort"
 authors:
   - family-names: Singh
     given-names: Apoorv

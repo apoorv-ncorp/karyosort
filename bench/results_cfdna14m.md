@@ -66,3 +66,6 @@ Run: 2026-12-04, Intel Core Ultra 9 275HX, WSL2 (15 GB visible), 24 threads. Raw
 Tuned reference pipeline with uutils `sort` in place of GNU `sort`:
 - **uutils 0.8.0** (official release binary): `-S 1%`, `-S 10%` and `-S 40%` produced 13,780,383 lines instead of 13,780,382 in 3 of 3 runs on cfDNA-14M: one line was split in two (e.g. `chr9 17106148 17106303 .` / `+`). On ATAC-14M, `-S 1%` and `-S 40%` did the same in 2 of 2 runs. Absolute sizes (`-S 50M`, `1G`, `4G`, `6G`) were byte-identical to GNU.
 - **uutils 0.10.0** (Ubuntu's `/usr/bin/sort` on 2026-12-04): correct at `-S 1%`, `-S 40%` and `-S 4G`.
+- **Re-check, 2026-12-22**, 2 runs per setting (`-S 1%`, `10%`, `40%`, `4G`):
+  - 0.8.0 again gave 13,780,383 lines at every percentage setting; the broken line was `chr9 17106148 17106303 .` with its `+` moved to the end of the output.
+  - 0.9.0 (official release binary) and 0.10.0 were byte-identical to GNU at every setting, so the bug was fixed in 0.9.0. Its release notes list PR #12471, "sort: fix incorrect sort ordering/output corruption with long line inputs", a chunk-boundary offset fix in `chunks.rs`.

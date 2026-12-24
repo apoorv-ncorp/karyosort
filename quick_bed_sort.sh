@@ -64,6 +64,9 @@ bash_engine() {
       if [[ "$(head -c2 "$f" | od -An -tx1 | tr -d ' ')" == "1f8b" ]]; then
         if command -v pigz >/dev/null; then pigz -dc "$f"; else gzip -dc "$f"; fi
       else cat "$f"; fi
+      # end every file with a newline, so a file without one does not merge its last line into the
+      # next file's first line; the blank line this adds otherwise is dropped by the filter below
+      printf '\n'
     done
   }
   # 1) partition: one file per selected chromosome (rank), input order preserved

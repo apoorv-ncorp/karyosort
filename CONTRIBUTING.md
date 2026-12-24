@@ -17,9 +17,9 @@ For a ready-made reference, use `bench/reference_sort.sh`. `verify.py` checks an
 
 ## Development setup
 ```bash
-git clone https://github.com/OWNER/karyosort && cd karyosort
+git clone https://github.com/apoorv-ncorp/karyosort && cd karyosort
 ./setup.sh                                  # venv + dependencies + JIT warm-up
-bash tests/run_tests.sh                     # Python implementation (17 checks)
+bash tests/run_tests.sh                     # Python implementation and fallback engine (18 checks)
 native/build.sh build && native/test_native.sh build/bin   # C and Rust ports (needs gcc, cargo)
 ```
 

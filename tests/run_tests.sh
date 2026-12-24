@@ -28,6 +28,10 @@ check "CRLF+dup+comment selection, headers, CRLF data, no trailing newline, plai
       "$T/crlf_selection.tsv" "$T/out/S1.crlf.sorted.bed" "$T/a.bed" "$T/b.bed.gz"
 expected=$'chr10\t1\t2\tb2\r\nchr10\t5\t9\tz\nchr2\t50\t60\tv\nchr2\t500\t550\tb3\r\nchr2\t500\t600\tx\nchr1\t7\t9\tb1\r\nchr1\t100\t200\tw\nchr1\t100\t200\tdup\nchr1\t100\t300\ty'
 if [[ "$(cat "$T/out/S1.crlf.sorted.bed")" == "$expected" ]]; then echo "PASS  exact expected output (stable ties)"; pass=$((pass+1)); else echo "FAIL  exact expected output"; cat -A "$T/out/S1.crlf.sorted.bed"; fail=$((fail+1)); fi
+# the same edge cases through the bash fallback engine (used when Numba is missing): the file
+# without a final newline must not merge its last line into the next file's first line
+run -s S1b -c "$T/crlf_selection.tsv" -e bash "$T/a.bed" "$T/b.bed.gz"
+if [[ "$(cat "$T/out/S1b.crlf.sorted.bed")" == "$expected" ]]; then echo "PASS  bash engine: exact expected output (no final newline, plain+gz)"; pass=$((pass+1)); else echo "FAIL  bash engine: exact expected output"; cat -A "$T/out/S1b.crlf.sorted.bed"; fail=$((fail+1)); fi
 
 # ---- empty selection result ---------------------------------------------------------------
 printf 'chrQ\n' > "$T/none_selection.tsv"

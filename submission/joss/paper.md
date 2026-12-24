@@ -46,7 +46,7 @@ We compared KaryoSort with BED-specific and general sorters on five public datas
 - **bedtools** `sort -g` [@quinlan2010], **bedtk** `sort -s` [@li2021bedtk] and UCSC **bedSort** [@kent2002] break ties by start only.
 - **BEDOPS** `sort-bed` [@neph2012] supports only lexicographic order and rejects zero-length intervals.
 - **gsort** [@gsort] does not filter, and its ties are unstable.
-- **grit** [@grit] is the closest in design: a parallel stable sort in Rust. However, it does not read gzip and does not filter. Version 0.1.1 corrupted a 6.4 GB input, and it exceeded an 11 GiB memory limit on the largest inputs.
+- **grit** [@grit] is the closest in design: a parallel stable sort in Rust. However, it does not read gzip and does not filter. Version 0.1.1 corrupts its output once the input exceeds 4 GiB (2^32 bytes), and it exceeded an 11 GiB memory limit on the largest inputs.
 - **Data-frame libraries** (Polars, bioframe, PyRanges) can express the task, but they materialise every column in memory.
 
 **Build or contribute?** We built a new tool rather than contributing to these, because the difference is not a missing option:
@@ -87,7 +87,7 @@ KaryoSort's contribution is the combination that the task needs, built and verif
 - All benchmarks, raw logs and dataset-preparation scripts are in the repository.
 - Every benchmark input is public or synthetic, so every reported result can be reproduced.
 
-**Wider value.** The benchmark harness found a data-corrupting bug in grit 0.1.1 on a 6.4 GB input, and a line-splitting bug in uutils `sort` 0.8.0 (then Ubuntu's default `sort`) when the buffer size is given as a percentage. Such findings are useful to anyone benchmarking or depending on these tools.
+**Wider value.** The benchmark harness found a data-corrupting bug in grit 0.1.1 on inputs larger than 4 GiB, and a line-splitting bug in uutils `sort` 0.8.0 (then Ubuntu's default `sort`) when the buffer size is given as a percentage. Such findings are useful to anyone benchmarking or depending on these tools.
 
 **Use in research.** KaryoSort is described in a preprint ‹bioRxiv DOI›. ‹Before submitting, add evidence of use by others: issues, citing preprints or pipelines. JOSS requires concrete evidence of research use.›
 

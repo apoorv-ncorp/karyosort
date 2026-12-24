@@ -32,8 +32,8 @@ bench = ["polars>=1.0"]
 karyosort = "karyosort:main"
 
 [project.urls]
-Homepage = "https://github.com/OWNER/karyosort"
-Issues = "https://github.com/OWNER/karyosort/issues"
+Homepage = "https://github.com/apoorv-ncorp/karyosort"
+Issues = "https://github.com/apoorv-ncorp/karyosort/issues"
 
 [tool.setuptools]
 py-modules = ["karyosort"]

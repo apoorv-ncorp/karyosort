@@ -370,8 +370,8 @@ It is portable, needs about 0.11 GB, and runs automatically when Numba is missin
 - that no foreign chromosomes are present;
 - the order <_S between consecutive lines.
 
-**Test suite** (17 cases) covers:
-- input formatting: CRLF selection files with comments and duplicates, header lines, CRLF data, a missing final newline, mixed plain and gzip input;
+**Test suite** (18 cases) covers:
+- input formatting: CRLF selection files with comments and duplicates, header lines, CRLF data, a missing final newline, mixed plain and gzip input, run through both the KaryoSort engine and the fallback engine;
 - edge cases: empty results, and out-of-budget lines that trigger the fallback;
 - data shapes: synthetic uniform, clustered and adversarial data, each in normal and reversed selection order;
 - external mode with a 24 MB budget.
@@ -474,7 +474,7 @@ Notes on these datasets:
 - at every thread count;
 - at every scale up to 112 M lines.
 
-**Other methods matching the reference.** The fallback engine, Polars and the packed-key NumPy variant are byte-identical as well. `verify.py` reports `VERIFIED`, and all 17 tests pass.
+**Other methods matching the reference.** The fallback engine, Polars and the packed-key NumPy variant are byte-identical as well. `verify.py` reports `VERIFIED`, and all 18 tests pass.
 
 **Native ports.** The C and Rust ports pass 32 checks (`native/test_native.sh`). They are byte-identical to the GNU reference and to `karyosort.py` on:
 - the edge cases;
@@ -491,7 +491,7 @@ All three implementations are also byte-identical to the reference on all five p
 - gsort orders by (chromosome, start, end), but its ties are not stable.
 - bedtk and UCSC `bedSort` break ties by start only.
 - On the 6.4 GB dbSNP file:
-  - **grit 0.1.1** wrote 18,669,969 lines from 14,423,132 input lines: lines were broken into fragments such as `-pop`. On a 1.9 M-line subset of the same file, its output was correct.
+  - **grit 0.1.1** wrote 18,669,969 lines from 14,423,132 input lines: lines were broken into fragments such as `-pop`. On a 1.9 M-line subset of the same file, its output was correct. The corruption starts once the input exceeds 2³² bytes (4 GiB), also on synthetic BED3 data (`bench/grit_4gib_check.sh`), which points to a 32-bit offset overflow.
   - **`sort-bed`** rejected the zero-length insertions (start = end), which BED permits.
   - **bedtools** stopped at the UCSC table's empty fields.
 - On the 257.6 M-line ATAC data, **bedtk** crashed with a segmentation fault.
@@ -499,7 +499,7 @@ All three implementations are also byte-identical to the reference on all five p
 **A `sort` bug.** Ubuntu's default `sort` at the time (uutils 0.8.0) corrupted output when given a percentage buffer size (`bench/uutils_buffer_check.sh`):
 - with `-S 1%`, `-S 10%` or `-S 40%`, one line was split in two in every run (3 of 3 on cfDNA-14M, 2 of 2 on ATAC-14M), so the output had one line more than the input;
 - absolute sizes (`-S 50M`–`-S 6G`) gave byte-identical output;
-- uutils 0.10.0, Ubuntu's `sort` by 2026-12, gives correct output at the same settings.
+- uutils 0.9.0 and 0.10.0 (Ubuntu's `sort` by 2026-12) give correct output at the same settings. The 0.9.0 release notes list a fix for output corruption at chunk boundaries (PR #12471), which is the likely cause.
 
 ### 3.3 End-to-end performance in selection order
 **Table 1.** cfDNA-14M, 13.84 M lines, 24 threads, median of 3 runs.
@@ -907,7 +907,7 @@ For this task, the I/O path rather than the choice of sorting algorithm determin
 | | |
 |---|---|
 | Project name | KaryoSort |
-| Project home page | ‹https://github.com/OWNER/karyosort› (archived: ‹Zenodo DOI›) |
+| Project home page | https://github.com/apoorv-ncorp/karyosort (archived: ‹Zenodo DOI›) |
 | Operating systems | Linux (tested on Ubuntu 26.04 under WSL2); macOS expected to work |
 | Programming language | Python ≥ 3.10 (NumPy, Numba, rapidgzip, python-isal); C11 with OpenMP and Rust ≥ 1.75 for the native ports (libdeflate); Bash, `mawk` and GNU coreutils for the fallback engine |
 | License | MIT |
@@ -963,7 +963,7 @@ The author used Claude (Anthropic; model Claude Opus 5.5, accessed through the C
 - drafting and editing manuscript text and figures.
 
 The author made the design decisions and reviewed all AI-assisted code and text. The author validated the software:
-- with independent test suites, 17 checks (Python) and 32 checks (native ports);
+- with independent test suites, 18 checks (Python) and 32 checks (native ports);
 - by checking every benchmark output byte for byte against an independent GNU `sort -s` reference.
 
 The author takes full responsibility for the content.
@@ -1005,7 +1005,7 @@ The author takes full responsibility for the content.
 31. Sato A, Matsui Y. PCF Learned Sort: a learning augmented sort algorithm with O(n log log n) expected complexity. *Trans Mach Learn Res.* 2025. arXiv:2405.07122
 32. Akl SG, Meijer H. On the average-case complexity of "bucketing" algorithms. *J Algorithms.* 1982;3(1):9–13. doi:10.1016/0196-6774(82)90003-7
 33. Axtmann M, Witt S, Ferizovic D, Sanders P. In-place parallel super scalar samplesort (IPS⁴o). In: *Proc. ESA 2017.* LIPIcs 87:9:1–9:14. doi:10.4230/LIPIcs.ESA.2017.9
-34. Axtmann M, Witt S, Ferizovic D, Sanders P. Engineering in-place (shared-memory) sorting algorithms. *ACM Trans Parallel Comput.* 2022;9(1):Article 2. doi:10.1145/3505286
+34. Axtmann M, Witt S, Ferizovic D, Sanders P. Engineering in-place (shared-memory) sorting algorithms. *ACM Trans Parallel Comput.* 2022;9(1):1–62. doi:10.1145/3505286
 35. Obeya O, Kahssay E, Fan E, Shun J. Theoretically-efficient and practical parallel in-place radix sorting. In: *Proc. SPAA 2019.* p. 213–224. doi:10.1145/3323165.3323198
 36. Dong X, Dhulipala L, Gu Y, Sun Y. Parallel integer sort: theory and practice. In: *Proc. PPoPP 2024.* p. 301–315. doi:10.1145/3627535.3638483
 37. Wassenberg J, Blacher M, Giesen J, Sanders P. Vectorized and performance-portable quicksort. *Softw Pract Exper.* 2022;52(12):2684–2699. doi:10.1002/spe.3142
@@ -1014,7 +1014,7 @@ The author takes full responsibility for the content.
 40. Sherry ST, Ward MH, Kholodov M, Baker J, Phan L, Smigielski EM, Sirotkin K. dbSNP: the NCBI database of genetic variation. *Nucleic Acids Res.* 2001;29(1):308–311. doi:10.1093/nar/29.1.308
 41. Smit AFA, Hubley R, Green P. RepeatMasker Open-4.0. 2013–2015. http://www.repeatmasker.org
 42. 10x Genomics. 10k Human PBMCs, ATAC v2, Chromium Controller (Cell Ranger ARC/ATAC 2.1.0). Dataset, CC BY 4.0. https://www.10xgenomics.com/datasets
-43. Sharma M (manish59). grit: genomic interval toolkit, version 0.1.1. Software. https://github.com/manish59/grit ‹verify author name›
+43. Bobbili MK. GRIT: Genomic Range Interval Toolkit, version 0.1.1 (crate `grit-genomics`). Software. https://github.com/manish59/grit
 44. Biggers E. libdeflate, version 1.26. Software. https://github.com/ebiggers/libdeflate
 45. Zheng H, Zhu MS, Liu Y. FinaleDB: a browser and database of cell-free DNA fragmentation patterns. *Bioinformatics.* 2021;37(16):2502–2503. doi:10.1093/bioinformatics/btaa999
 
@@ -1131,11 +1131,23 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
 - [x] Benchmark `bedtk sort -s` (Table 2b).
 - [x] Benchmark `gsort`, grit and UCSC `bedSort` (Tables 2c–2d, 3b).
 - [x] C and Rust ports (§2.9).
-- [ ] Report the grit 0.1.1 large-file corruption upstream, with a reproducer.
-- [ ] Run on native Linux and a second CPU, including cold-cache runs.
+- [ ] Report the grit 0.1.1 large-file corruption upstream (worth doing). Re-checked 2026-12-22:
+  - The corruption reproduces with crate 0.1.1 and with current `main` (5f59a85), with or without `ulimit -v`. Every run gives the same 18,669,969 lines from 14,423,132.
+  - It starts exactly when the input exceeds 2³² bytes. dbSNP prefixes of 4.20 and 4.29 GB sort correctly; 4.30 GB gives 1,731 broken lines and 4.40 GB gives 35,078. Synthetic BED3 data behave the same: 4.2 GB is correct, and 4.4 GB gives 5.9 M broken lines. This points to a 32-bit offset overflow.
+  - The repository has no issue about it.
+  - Reproducer, no downloads needed: `bench/grit_4gib_check.sh`.
+- [ ] Run on native Linux and a second CPU, including cold-cache runs. Needs hardware we do not have.
 - [x] Add real non-cfDNA inputs (cCREs, RepeatMasker, dbSNP, 10x ATAC fragments at 2.6 × 10⁸ records).
 - [x] Replace the course cfDNA data with public cfDNA (cfDNA-14M, v6) and re-measure every result that used them.
-- [ ] Add a 10⁹-record input and long-read alignments.
-- [ ] Check the uutils changelog for the `sort -S <percent>` fix (correct in 0.10.0); if it is not recorded, report it with `bench/uutils_buffer_check.sh` as the reproducer.
-- [ ] Verify reference 18 (DOI) and the volume/page details marked as partly verified in the citation report.
-- [ ] Choose a final name (KaryoSort collides with NASA GeneLab accession IDs), a licence, and a public repository; archive a release on Zenodo for a DOI.
+- [ ] Add a 10⁹-record input and long-read alignments. A 10⁹-record input needs about 30 GB of text, about twice the 15 GB of memory visible to WSL2, so it must run in external mode (with enough free disk for spill files) or on a larger machine.
+- [x] Check the uutils changelog for the `sort -S <percent>` fix (correct in 0.10.0). Checked 2026-12-22: the 0.9.0 and 0.10.0 release notes record no fix for percentage buffer sizes, and no issue or PR describes this bug. The closest entry is PR #12471, merged into 0.9.0, "sort: fix incorrect sort ordering/output corruption with long line inputs". It fixed a wrong chunk-boundary offset in `chunks.rs` that split long lines, but its reproducer uses long lines and `-m`, not `-S %`. Issue #15638, split lines over 16 KiB in external sort, is a different trigger.
+- [x] Decide whether to report the `-S <percent>` bug to uutils. Re-run 2026-12-22 with `bench/uutils_buffer_check.sh` on cfDNA-14M, 2 runs per setting: 0.8.0 still splits one line (13,780,383 lines instead of 13,780,382) at `-S 1%`, `10%` and `40%`, while 0.9.0 and 0.10.0 are byte-identical to GNU at every setting. The bug was fixed in 0.9.0, probably by #12471, so no report is needed; §3.2 now says it was fixed in 0.9.0.
+- [x] Verify reference 18 (DOI). Crossref, 2026-12-22: 10.1006/jcss.1998.1580 gives Andersson, Hagerup, Nilsson, Raman, *J Comput Syst Sci* 57(1):74–93, 1998, which matches. Refs 11 (Bioframe, 40(2):btae088), 13 (polars-bio, 41(12):btaf640) and 24 (Kristo, Vaidya, Kraska) also match.
+- [x] Ref 34 (Axtmann et al. 2022, doi:10.1145/3505286). Crossref and Semantic Scholar, 2026-12-24: the authors, title and *ACM Trans Parallel Comput* 9(1), pages 1–62, published 2022 all match. Neither source gives an article number, so the citation now uses the page range in place of "Article 2".
+- [x] Resolve reference 43's author: Manish Kumar Bobbili (GitHub profile and `Cargo.toml` of manish59/grit). The crate is `grit-genomics` 0.1.1; the repository has no tagged releases.
+- [x] Final name: KaryoSort. It replaced GLDS, which collides with NASA GeneLab accession IDs (the old checklist line had the two names swapped).
+- [x] Public repository: https://github.com/apoorv-ncorp/karyosort (`git remote`, release bundle).
+- [ ] Licence: the manuscript, `pyproject.toml`, `CITATION.cff` and `github_release/karyosort/LICENSE` say MIT, but the repository root `LICENSE` is Apache-2.0, added by GitHub's initial commit. Make them agree before release.
+- [x] Replace `OWNER` with `apoorv-ncorp` in the root `pyproject.toml`, `CITATION.cff` and `CONTRIBUTING.md`, the application note and the bioRxiv form (2026-12-24).
+- [ ] Archive release v1.0.0 on Zenodo and fill in ‹Zenodo DOI› (Availability; Declarations).
+- [ ] Fill in or remove the remaining ‹…› items: *Use of AI tools* (review) and *Acknowledgements*.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- Fix: the bash fallback engine (`quick_bed_sort.sh -e bash`, also used automatically when Numba is missing) merged the last line of an input file that has no final newline into the first line of the next input file. Each input now ends with a newline before filtering.
+- Tests: the edge-case test also runs through the fallback engine (18 checks).
+- CI: `actions/checkout` v4 -> v6. The repository uses SHA-256 object IDs, which checkout supports from v6.0.3; v4 failed before any test ran.
+
 ## 1.0.0 (2026-11-06)
 First public release.
 
