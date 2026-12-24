@@ -1,5 +1,7 @@
 # grit bug report: `grit sort` corrupts output on inputs larger than 4 GiB
 
+**Filed 2026-12-24: https://github.com/manish59/grit/issues/3**
+
 Prepared 2026-12-24. File it at https://github.com/manish59/grit/issues/new?template=bug_report.yml
 (the repository accepts only template issues; blank issues and Discussions are disabled).
 

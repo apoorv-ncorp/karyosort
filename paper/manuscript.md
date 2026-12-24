@@ -491,7 +491,7 @@ All three implementations are also byte-identical to the reference on all five p
 - gsort orders by (chromosome, start, end), but its ties are not stable.
 - bedtk and UCSC `bedSort` break ties by start only.
 - On the 6.4 GB dbSNP file:
-  - **grit 0.1.1** wrote 18,669,969 lines from 14,423,132 input lines: lines were broken into fragments such as `-pop`. On a 1.9 M-line subset of the same file, its output was correct. The corruption starts once the input exceeds 2³² bytes (4 GiB), also on synthetic BED3 data (`bench/grit_4gib_check.sh`), which points to a 32-bit offset overflow.
+  - **grit 0.1.1** wrote 18,669,969 lines from 14,423,132 input lines: lines were broken into fragments such as `-pop`. On a 1.9 M-line subset of the same file, its output was correct. The corruption starts once the input exceeds 2³² bytes (4 GiB), also on synthetic BED3 data (`bench/grit_4gib_check.sh`), which points to a 32-bit offset overflow. We reported it upstream (grit issue #3, https://github.com/manish59/grit/issues/3).
   - **`sort-bed`** rejected the zero-length insertions (start = end), which BED permits.
   - **bedtools** stopped at the UCSC table's empty fields.
 - On the 257.6 M-line ATAC data, **bedtk** crashed with a segmentation fault.
@@ -1131,7 +1131,7 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
 - [x] Benchmark `bedtk sort -s` (Table 2b).
 - [x] Benchmark `gsort`, grit and UCSC `bedSort` (Tables 2c–2d, 3b).
 - [x] C and Rust ports (§2.9).
-- [ ] Report the grit 0.1.1 large-file corruption upstream (worth doing). Re-checked 2026-12-22:
+- [x] Report the grit 0.1.1 large-file corruption upstream: filed 2026-12-24 as https://github.com/manish59/grit/issues/3 (open, labelled `bug`). Re-checked 2026-12-22:
   - The corruption reproduces with crate 0.1.1 and with current `main` (5f59a85), with or without `ulimit -v`. Every run gives the same 18,669,969 lines from 14,423,132.
   - It starts exactly when the input exceeds 2³² bytes. dbSNP prefixes of 4.20 and 4.29 GB sort correctly; 4.30 GB gives 1,731 broken lines and 4.40 GB gives 35,078. Synthetic BED3 data behave the same: 4.2 GB is correct, and 4.4 GB gives 5.9 M broken lines. This points to a 32-bit offset overflow.
   - The repository has no issue about it.

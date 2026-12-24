@@ -87,7 +87,7 @@ KaryoSort's contribution is the combination that the task needs, built and verif
 - All benchmarks, raw logs and dataset-preparation scripts are in the repository.
 - Every benchmark input is public or synthetic, so every reported result can be reproduced.
 
-**Wider value.** The benchmark harness found a data-corrupting bug in grit 0.1.1 on inputs larger than 4 GiB, and a line-splitting bug in uutils `sort` 0.8.0 (then Ubuntu's default `sort`) when the buffer size is given as a percentage. Such findings are useful to anyone benchmarking or depending on these tools.
+**Wider value.** The benchmark harness found a data-corrupting bug in grit 0.1.1 on inputs larger than 4 GiB (reported upstream as grit issue #3), and a line-splitting bug in uutils `sort` 0.8.0 (then Ubuntu's default `sort`) when the buffer size is given as a percentage. Such findings are useful to anyone benchmarking or depending on these tools.
 
 **Use in research.** KaryoSort is described in a preprint ‹bioRxiv DOI›. ‹Before submitting, add evidence of use by others: issues, citing preprints or pipelines. JOSS requires concrete evidence of research use.›
 
