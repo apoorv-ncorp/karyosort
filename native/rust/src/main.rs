@@ -723,6 +723,9 @@ fn main() {
     let mut spare: Vec<Vec<u8>> = vec![vec![0u8; wcap], vec![0u8; wcap]];
     let mut writer: Option<std::thread::JoinHandle<(Vec<u8>, bool)>> = None;
     let mut werr = false;
+    // early write-back only for outputs that are large relative to free memory: on a slow disk it
+    // makes the write run at disk speed instead of page-cache speed
+    let flush_early = obyte[b_tot] > mem_available() / 4;
     for w in 0..wq.len() - 1 {
         let off0 = obyte[pb[wq[w]]];
         let n = obyte[pb[wq[w + 1]]] - off0;
@@ -749,8 +752,10 @@ fn main() {
             let f = std::sync::Arc::clone(&out);
             writer = Some(std::thread::spawn(move || {
                 let e = f.write_all_at(&buf[..n], off0 as u64).is_err();
-                // start write-back now (asynchronously) so dirty pages do not accumulate
-                unsafe { libc::sync_file_range(f.as_raw_fd(), off0 as i64, n as i64, libc::SYNC_FILE_RANGE_WRITE) };
+                // start write-back now so dirty pages do not accumulate (large outputs only)
+                if flush_early {
+                    unsafe { libc::sync_file_range(f.as_raw_fd(), off0 as i64, n as i64, libc::SYNC_FILE_RANGE_WRITE) };
+                }
                 (buf, e)
             }));
         } else {

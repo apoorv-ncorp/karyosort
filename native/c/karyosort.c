@@ -247,6 +247,7 @@ typedef struct {
     size_t n;
     off_t off;
     int err;
+    int flush;   /* start write-back after this window (outputs large relative to free memory) */
 } WriteJob;
 
 static void *write_job(void *arg) {
@@ -257,8 +258,9 @@ static void *write_job(void *arg) {
         if (r <= 0) { j->err = 1; return NULL; }
         w += (size_t)r;
     }
-    /* start write-back now (asynchronously) so dirty pages do not accumulate */
-    sync_file_range(j->fd, j->off, (off_t)j->n, SYNC_FILE_RANGE_WRITE);
+    /* start write-back now so dirty pages do not accumulate; only for outputs that are large
+     * relative to free memory, because on a slow disk it makes the write run at disk speed */
+    if (j->flush) sync_file_range(j->fd, j->off, (off_t)j->n, SYNC_FILE_RANGE_WRITE);
     return NULL;
 }
 
@@ -616,6 +618,7 @@ int main(int argc, char **argv) {
     WriteJob job[2];
     pthread_t th;
     int running = 0, werr = 0;
+    const int flush_early = (size_t)obyte[B] > mem_available() / 4;
     for (int w = 0; w < W; w++) {
         u8 *buf = wbuf[w & 1];
         i64 off0 = obyte[pb[wq[w]]];
@@ -637,7 +640,7 @@ int main(int argc, char **argv) {
             running = 0;
         }
         if (n) {
-            job[w & 1] = (WriteJob){fd, buf, n, (off_t)off0, 0};
+            job[w & 1] = (WriteJob){fd, buf, n, (off_t)off0, 0, flush_early};
             if (pthread_create(&th, NULL, write_job, &job[w & 1]) != 0) die("cannot start writer thread");
             running = 1;
         }
