@@ -23,7 +23,8 @@ else
   SRC=$(ls -d "$HOME"/.cargo/registry/src/*/libdeflate-sys-*/libdeflate 2>/dev/null | sort -V | tail -1)
   [[ -n "$SRC" ]] || { echo "libdeflate source not found (run cargo fetch in native/rust)"; exit 1; }
   mkdir -p "$B/libdeflate"; rm -f "$B/libdeflate"/*.o
-  for f in "$SRC"/lib/*.c "$SRC"/lib/x86/*.c; do
+  case "$(uname -m)" in aarch64|arm64) ARCH_DIR=arm ;; *) ARCH_DIR=x86 ;; esac   # CPU-feature code
+  for f in "$SRC"/lib/*.c "$SRC"/lib/"$ARCH_DIR"/*.c; do
     gcc $CFLAGS -fPIC -I"$SRC" -c "$f" -o "$B/libdeflate/$(basename "${f%.c}")_$(basename "$(dirname "$f")").o"
   done
   ar rcs "$B/libdeflate/libdeflate.a" "$B/libdeflate"/*.o

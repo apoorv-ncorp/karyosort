@@ -1,0 +1,48 @@
+name: benchmark
+
+# Second-platform benchmark (manuscript checklist: native Linux, a second CPU, cold-cache runs).
+# Started by hand: Actions -> benchmark -> Run workflow. Results: the run summary and the
+# "bench-<runner>" artifact (results.md).
+on:
+  push:                          # also runs when the benchmark itself changes
+    paths:
+      - .github/workflows/benchmark.yml
+      - bench/ci_platform.sh
+  workflow_dispatch:
+    inputs:
+      repeats:
+        description: "timed runs per method"
+        default: "3"
+
+jobs:
+  cfdna14m:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]    # x86-64 and Arm64 (Neoverse) cloud VMs
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: System tools
+        run: sudo apt-get update && sudo apt-get install -y mawk coreutils gzip time build-essential bedtools
+      - name: Python implementation and benchmark dependencies
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install . polars
+      - name: Build C and Rust ports
+        run: bash native/build.sh "$PWD/build"
+      - name: Benchmark (builds cfDNA-14M from the public source, about 2.6 GB download)
+        run: PYTHON=.venv/bin/python NATIVE="$PWD/build/bin" REPEATS="${{ inputs.repeats || 3 }}" bash bench/ci_platform.sh "$RUNNER_TEMP/cfdna14m" out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-${{ matrix.runner }}
+          path: |
+            out/results.md
+            out/*.err
+            out/t1/*.err

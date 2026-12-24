@@ -3,6 +3,8 @@
 ## Unreleased
 - Fix: the bash fallback engine (`quick_bed_sort.sh -e bash`, also used automatically when Numba is missing) merged the last line of an input file that has no final newline into the first line of the next input file. Each input now ends with a newline before filtering.
 - Tests: the edge-case test also runs through the fallback engine (18 checks).
+- Benchmark workflow `.github/workflows/benchmark.yml` (`bench/ci_platform.sh`): cfDNA-14M on x86-64 and Arm64 GitHub runners, with warm and cold page cache and thread scaling.
+- `native/build.sh` builds on Arm64: it compiles libdeflate's `arm` CPU-feature code instead of the `x86` code.
 - CI: `actions/checkout` v4 -> v6. The repository uses SHA-256 object IDs, which checkout supports from v6.0.3; v4 failed before any test ran.
 
 ## 1.0.0 (2026-11-06)

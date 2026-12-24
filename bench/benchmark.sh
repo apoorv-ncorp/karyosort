@@ -22,6 +22,8 @@ declare -A CMD=(
 declare -A FILE=([1_pdf_baseline]=pdf.bed [2_gnu_tuned]=gnu.bed [2b_uutils_tuned]=uutils.bed [3_bash_bucket]=bash.x.sorted.bed
                  [4_polars]=polars.bed [5_numpy_argsort]=argsort.bed [6_KaryoSort]=ks.x.sorted.bed
                  [7_KaryoSort_external_512M]=glext.x.sorted.bed [6b_KaryoSort_1thread]=glds1.x.sorted.bed)
+# the uutils row only makes sense where that `sort` is uutils (not on systems whose /usr/bin/sort is GNU)
+"${UUTILS_SORT:-/usr/bin/sort}" --version 2>/dev/null | grep -q uutils || unset 'CMD[2b_uutils_tuned]'
 NATIVE="${NATIVE:-$HOME/qbs/native/build/bin}"
 [[ -x "$NATIVE/karyosort-c" ]] && { CMD[6c_KaryoSort-C]="$NATIVE/karyosort-c -c $SEL --output $OUT/gldsc.bed ${IN[*]}"; FILE[6c_KaryoSort-C]=gldsc.bed; }
 [[ -x "$NATIVE/karyosort-rs" ]] && { CMD[6d_KaryoSort-Rust]="$NATIVE/karyosort-rs -c $SEL --output $OUT/gldsrs.bed ${IN[*]}"; FILE[6d_KaryoSort-Rust]=gldsrs.bed; }
