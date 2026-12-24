@@ -26,11 +26,11 @@ jobs:
         run: |
           # on failure, repeat the compiler's error lines as annotations (readable without the log)
           set +e   # GitHub runs bash with -e -o pipefail, which would exit before the annotations
-          cargo build --release --locked --manifest-path native/rust/Cargo.toml 2>&1 | tee cargo.log
+          CARGO_TERM_COLOR=never cargo build --release --locked --manifest-path native/rust/Cargo.toml 2>&1 | tee cargo.log
           status=${PIPESTATUS[0]}
           set -e
           if [ "$status" -ne 0 ]; then
-            grep -E -A3 '^(error|warning)(\[|:)' cargo.log | head -60 | tr '\n' ' ' | fold -w 900 | sed 's/^/::error title=cargo build::/'
+            { grep -E -A4 'error(\[|:)|LNK[0-9]{4}|fatal' cargo.log || tail -30 cargo.log; } | head -80 | tr '\r\n' '  ' | fold -w 900 | sed 's/^/::error title=cargo build::/' || true
           fi
           exit "$status"
       - name: Test
