@@ -2,7 +2,7 @@
 
 **Article type.** The manuscript is written as a software article in the *BMC Bioinformatics* "Software" structure. It can be cut down to a *Bioinformatics* Application Note or a *GigaScience* Technical Note.
 
-**Author.** Apoorv Singh¹\*
+**Author.** Apoorv Singh¹\* (ORCID [0009-0007-7553-2895](https://orcid.org/0009-0007-7553-2895))
 
 ¹ M.Tech. Structural and Computational Biology, Indian Institute of Technology Roorkee, Roorkee 247667, Uttarakhand, India
 
