@@ -22,7 +22,15 @@ jobs:
       - name: Install KaryoSort
         run: python -m pip install .
       - name: Build karyosort-rs
-        run: cargo build --release --locked --manifest-path native/rust/Cargo.toml
+        shell: bash
+        run: |
+          # on failure, repeat the compiler's error lines as annotations (readable without the log)
+          cargo build --release --locked --manifest-path native/rust/Cargo.toml 2>&1 | tee cargo.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E -A3 '^(error|warning)(\[|:)' cargo.log | head -60 | tr '\n' ' ' | fold -w 900 | sed 's/^/::error title=cargo build::/'
+          fi
+          exit "$status"
       - name: Test
         shell: bash
         run: |
