@@ -1,6 +1,6 @@
 # KaryoSort second-platform benchmark (cfDNA-14M)
 
-Run: 2026-12-24T19:08Z, commit 71260655a99ee35d7a502e8fd1770d49156d2bda7fbc932b3798430f4a58c22b
+Run: 2026-12-24T19:41Z, commit e8843dd57223f048da1c3ea1c4c38a2045f959f8fd28ab9dc550bcec1db98765
 
 ```
 CPU     : AMD EPYC 9V74 80-Core Processor (x86_64), 4 logical CPUs
@@ -13,83 +13,83 @@ mawk    : mawk 1.3.4 20240123
 gcc     : gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; rustc 1.101.0 (4fe83d837 2026-12-22)
 ```
 
-**Dataset:** WARNING: content differs from the paper's cfDNA-14M (a: 7a62e824a755, b: ffa5032ca0ab); same recipe and size, different sample.
+**Dataset:** WARNING: content differs from the paper's cfDNA-14M (a: f2225835c891, b: 05df27078318); same recipe and size, different sample.
 
 ## Table 1 (warm page cache, 4 threads, median of 3 runs)
 
 | method | wall time (s), 3 runs | median (s) | peak RSS (MB) | output == GNU stable reference |
 |---|---|---|---|---|
-| pdf_baseline | 24.80 25.12 25.02 | **25.02** | 203 | differs (tie order / format) |
-| gnu_tuned | 18.37 18.72 18.64 | **18.64** | 1704 | byte-identical |
-| bash_bucket | 10.76 10.67 10.78 | **10.76** | 96 | byte-identical |
-| polars | 7.57 7.54 7.65 | **7.57** | 4371 | byte-identical |
-| numpy_argsort | 5.15 3.95 4.54 | **4.54** | 1863 | byte-identical |
-| KaryoSort | 1.79 1.77 1.79 | **1.79** | 1112 | byte-identical |
-| KaryoSort_1thread | 2.35 2.36 2.35 | **2.35** | 1031 | byte-identical |
-| KaryoSort-C | 2.82 2.62 2.78 | **2.78** | 831 | byte-identical |
-| KaryoSort-Rust | 2.28 2.28 2.74 | **2.28** | 831 | byte-identical |
-| KaryoSort_external_512M | 5.91 2.51 2.54 | **2.54** | 563 | byte-identical |
-| bedtools_sort_g | 23.41 23.85 23.77 | **23.77** | 5472 | differs (tie order / format) |
+| pdf_baseline | 24.43 24.84 24.84 | **24.84** | 203 | differs (tie order / format) |
+| gnu_tuned | 18.69 19.09 18.92 | **18.92** | 1704 | byte-identical |
+| bash_bucket | 10.81 10.78 10.68 | **10.78** | 96 | byte-identical |
+| polars | 7.72 8.01 7.91 | **7.91** | 4303 | byte-identical |
+| numpy_argsort | 4.43 4.03 4.08 | **4.08** | 1870 | byte-identical |
+| KaryoSort | 1.82 1.82 1.85 | **1.82** | 1108 | byte-identical |
+| KaryoSort_1thread | 2.51 2.47 2.43 | **2.47** | 1031 | byte-identical |
+| KaryoSort-C | 0.93 0.97 0.94 | **0.94** | 831 | byte-identical |
+| KaryoSort-Rust | 0.94 0.93 0.92 | **0.93** | 831 | byte-identical |
+| KaryoSort_external_512M | 6.16 2.57 2.57 | **2.57** | 563 | byte-identical |
+| bedtools_sort_g | 23.50 23.96 23.66 | **23.66** | 5472 | differs (tie order / format) |
 
 ## Cold cache (inputs evicted from the page cache before every run; median of 3 runs)
 
 | method | wall times (s) | median (s) | peak RSS (MB) | output == GNU reference |
 |---|---|---|---|---|
-| GNU sort, tuned | 19.80 18.97 19.22 | **19.22** | 1704 | byte-identical |
-| KaryoSort-py | 2.03 1.97 1.80 | **1.97** | 1093 | byte-identical |
-| KaryoSort-C | 2.48 2.49 2.60 | **2.49** | 831 | byte-identical |
-| KaryoSort-Rust | 2.31 2.76 2.95 | **2.76** | 831 | byte-identical |
+| GNU sort, tuned | 19.42 19.35 18.89 | **19.35** | 1704 | byte-identical |
+| KaryoSort-py | 1.87 1.85 1.85 | **1.85** | 1091 | byte-identical |
+| KaryoSort-C | 0.92 0.95 0.94 | **0.94** | 831 | byte-identical |
+| KaryoSort-Rust | 0.95 0.95 0.97 | **0.95** | 831 | byte-identical |
 
 ## Thread scaling (warm cache, median of 3 runs; wall time in s)
 
 | implementation | 1 | 2 | 4 |
 |---|---:|---:|---:|
-| KaryoSort-py | 2.42 | 1.84 | 1.79 |
-| KaryoSort-Rust | 3.68 | 2.88 | 2.79 |
+| KaryoSort-py | 2.39 | 1.89 | 1.85 |
+| KaryoSort-Rust | 1.95 | 1.06 | 0.92 |
 
 ## Diagnostics (warm cache, 4 threads, median of 3 runs; wall time in s)
 
 ```
 transparent hugepages: always [madvise] never
 dirty_ratio / dirty_background_ratio: 20 / 10
-copy 426 MB to a file: 0.13 s (page cache), then sync 3.50 s
-gzip -dc of both inputs, one core: 2.23 s
+copy 426 MB to a file: 0.13 s (page cache), then sync 3.05 s
+gzip -dc of both inputs, one core: 2.25 s
 ```
 
 | implementation | gzip -> file | gzip -> /dev/null | uncompressed -> file |
 |---|---:|---:|---:|
-| KaryoSort-py | 1.80 | 1.74 | 1.36 |
-| KaryoSort-C | 2.52 | 0.89 | 2.03 |
-| KaryoSort-Rust | 2.37 | 0.88 | 2.26 |
+| KaryoSort-py | 1.86 | 1.79 | 1.42 |
+| KaryoSort-C | 0.94 | 0.90 | 0.63 |
+| KaryoSort-Rust | 0.96 | 0.90 | 0.61 |
 
 Per-stage times (`--timings`, gzip -> file, one run after the runs above):
 
 **KaryoSort-py**
 ```
   mode: memory
-  decompress+parse        0.974 s   63.1%
-  bucket+scatter          0.098 s    6.4%
-  sort                    0.069 s    4.5%
-  gather+write            0.393 s   25.4%
+  decompress+parse        0.951 s   62.7%
+  bucket+scatter          0.083 s    5.5%
+  sort                    0.068 s    4.5%
+  gather+write            0.404 s   26.6%
   flush                   0.006 s    0.4%
-  TOTAL (in-process)      1.544 s
+  TOTAL (in-process)      1.516 s
 ```
 **KaryoSort-c**
 ```
-  read+decompress         0.309 s
-  count+parse             0.195 s
-  bucket+scatter          0.097 s
-  sort                    0.072 s
-  gather+write            1.747 s
-  TOTAL (in-process)      2.420 s
+  read+decompress         0.298 s
+  count+parse             0.194 s
+  bucket+scatter          0.098 s
+  sort                    0.074 s
+  gather+write            0.219 s
+  TOTAL (in-process)      0.882 s
 ```
 **KaryoSort-rs**
 ```
-  read+decompress         0.304 s
+  read+decompress         0.302 s
   count+parse             0.189 s
-  bucket+scatter          0.115 s
-  sort                    0.070 s
-  gather+write            1.647 s
-  TOTAL (in-process)      2.326 s
+  bucket+scatter          0.116 s
+  sort                    0.072 s
+  gather+write            0.195 s
+  TOTAL (in-process)      0.875 s
 ```
 

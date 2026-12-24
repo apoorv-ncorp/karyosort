@@ -42,6 +42,7 @@ Performance on 13.84 million public plasma cell-free DNA fragments (427 MB of te
 - **Correctness:** output byte-identical to `LC_ALL=C sort -s`.
 - **Efficiency:** within about 2–3× of the decompress-plus-write I/O floor.
 - **Scaling:** time grows linearly. At 112 million lines KaryoSort takes 6.9 s in memory, against 90.8 s for GNU `sort` (13×). With the default memory budget it switches to an external mode, which takes 11.1 s and peaks at 2.1 GB.
+- **Second platform:** on x86-64 and Arm64 cloud VMs with 4 vCPUs, the speed-ups hold, with byte-identical output: 10–11× over GNU `sort` for the Python version and 18–20× for the native ports.
 - **Native ports and five public datasets.**
   - C and Rust ports of the same algorithm produce byte-identical output.
   - The five datasets range from 1.06 M to 257.6 M lines: ENCODE cCREs, RepeatMasker, cfDNA, dbSNP Common and 10x ATAC fragments.
@@ -404,6 +405,7 @@ The outputs of all three are therefore byte-identical (§3.2).
    - All threads gather about 2 MB parts in parallel into a 128 MB window.
    - A single writer thread streams the previous window to disk in file order, with double buffering.
    - Gathering stays parallel and writing stays sequential. In an earlier version every thread `pwrite`d its own part at scattered offsets, which was several times slower once the output exceeded the page cache (§3.6).
+   - Write-back to disk is started early (`sync_file_range`) after each window only when the output is larger than a quarter of available memory. For smaller outputs, early write-back made the write run at disk speed on slow disks (§3.11).
 3. **Memory.**
    - Peak memory is S + 32N plus about 0.3 GB of buffers, with no decompressor cache.
    - If this exceeds the budget, the program exits with status 3, as it does for malformed or out-of-budget lines. The caller then falls back to `karyosort.py` (external mode) or to the shell engine.
@@ -418,6 +420,8 @@ The outputs of all three are therefore byte-identical (§3.2).
 - 13,835,737 fragments, the size of the dataset used in earlier drafts;
 - 140 MB of gzip, 427 MB uncompressed;
 - 13,780,382 fragments (425 MB) on the 24 selected chromosomes (chr1–22, X, Y); 55,355 on 116 other contigs.
+
+The random subset depends on the `mawk` build. Re-running `prep_cfdna.sh` on Ubuntu 24.04 (mawk 1.3.4 20240123) gave a different subset of the same size on every run (§3.11). The exact files used here are therefore archived (‹Zenodo DOI›), and `bench/ci_platform.sh` records their content SHA-256.
 
 **Synthetic data** (`bench/gen_synth.py`). About 1% of fragments fall on unselected contigs. Three models:
 - *uniform*: fragments uniform along each chromosome, with a centromere-like gap;
@@ -799,6 +803,41 @@ Sort time stays flat for χ² ≲ 1 and rises about 4× at χ² ≈ 10. This is 
 - Scaling flattens beyond about 8 threads, because gzip decompression and memory bandwidth dominate (Table 4).
 - Peak memory follows the budget down to 0.3 GB, at less than twice the in-memory wall time.
 
+### 3.11 Second platform: x86-64 and Arm64 cloud VMs
+To check that the results do not depend on one machine, on WSL2 or on one CPU architecture, `bench/ci_platform.sh` repeats Table 1, cold-cache runs and thread scaling on GitHub-hosted runners (`.github/workflows/benchmark.yml`):
+- **Machines:** native Ubuntu 24.04 (not WSL2) on Azure VMs with 4 vCPUs and 15 GB RAM. One is x86-64 (AMD EPYC 9V74); the other is Arm64 (Neoverse-V3).
+- **Software:** GNU coreutils 9.4 `sort` is the system `sort`; the KaryoSort ports are built on the runner.
+- **Data:** each runner rebuilds cfDNA-14M with `bench/prep_cfdna.sh`. Its subset has the same recipe and size but different fragments (§3.1).
+- **Cold cache:** before every cold run, the inputs are dropped from the page cache with `posix_fadvise` (`bench/evict.py`). A full cache flush needs root.
+
+**Table 9.** cfDNA-14M recipe, 4 threads, median of 3 runs (run 51654694241, commit e8843dd). Wall time in seconds.
+
+| method | x86-64, warm | x86-64, cold | Arm64, warm | Arm64, cold |
+|---|---:|---:|---:|---:|
+| GNU `sort` 9.4, tuned | 18.92 | 19.35 | 13.09 | 13.13 |
+| Polars | 7.91 | — | 4.23 | — |
+| KaryoSort-py | 1.82 | 1.85 | 1.18 | 1.20 |
+| KaryoSort-py, 1 thread | 2.47 | — | 2.36 | — |
+| KaryoSort-C | 0.94 | 0.94 | 0.75 | 0.77 |
+| KaryoSort-Rust | 0.93 | 0.95 | 0.73 | 0.81 |
+| KaryoSort-py, external mode, 512 MB | 2.57 | — | 2.22 | — |
+
+Every KaryoSort output was byte-identical to the GNU reference on both machines. Full output, including thread scaling and per-stage times: `bench/results_ci_platform.md`.
+
+**Findings.**
+- **The speed-ups hold on both architectures.** Compared with GNU `sort`:
+  - KaryoSort-py is 10.4× faster on x86-64 and 11.1× faster on Arm64;
+  - the native ports are 20× and 18× faster;
+  - KaryoSort-py is also 4.3× and 3.6× faster than Polars.
+- **Arm64 gives identical output.** All three implementations produce the same bytes as on x86-64, so neither the algorithm nor the native code depends on x86.
+- **A cold cache costs at most 0.08 s.** The 140 MB of gzip input is read faster than it can be decompressed.
+- **This platform exposed a write-path problem in the native ports.** In the first runs they were 1.3–1.5× slower than the Python version.
+  - Per-stage times located the cost in writing: 1.2–1.75 s, against 0.34–0.39 s for Python. Writing to `/dev/null`, the native ports were 2× faster than Python.
+  - The cause was the early write-back after every window, which ran the write at the VMs' disk speed (flushing 426 MB took 2.5–3.5 s).
+  - The ports now start early write-back only for outputs larger than a quarter of available memory (§2.9). They are 1.6–2.0× faster than the Python version here.
+  - Before the change, `gather+write` took 1.2–1.75 s; after it, about 0.2 s.
+  - On the desktop, outputs are unchanged and timings changed within run-to-run noise. On cfDNA-14M, old against new: C 0.74 against 0.77 s; Rust 0.77 against 0.66 s. All other native results in this paper were measured before the change. dbSNP still uses early write-back, because its output exceeds a quarter of memory.
+
 ---
 
 ## 4 Discussion
@@ -868,7 +907,7 @@ C and Rust perform within each other's run-to-run spread.
 ### 4.4 Limitations
 - **Bit budget.** The fast path requires at most 128 selected chromosomes, starts below 2³⁶, lengths below 2²⁰ and lines of at most 16 MiB. Assemblies with thousands of contigs fall back to the slower engine.
 - **External mode with a single huge start.** It cannot split a single start position holding more than M/3 bytes.
-- **Narrow evaluation.** One machine (WSL2), with a slow virtual disk, and synthetic data for the scaling study. Native Linux, other CPUs and cold-cache runs remain to be measured.
+- **Narrow evaluation.** The main results come from one desktop machine (WSL2) with a slow virtual disk, and the scaling study uses synthetic data. A second platform, 4-vCPU cloud VMs on x86-64 and Arm64 (§3.11), confirms Table 1, the cold-cache behaviour and thread scaling. Bare-metal servers with many cores, and inputs of 10⁹ records, remain to be measured.
 - **Native ports:**
   - they are in-memory only, with no external mode;
   - they decode a single large gzip member on one core, where rapidgzip decodes it in parallel.
@@ -897,7 +936,7 @@ KaryoSort does this in Python with Numba, and its C and Rust ports produce the s
 - 7.0–8.5× faster than `bedtk sort`, and 3.8–4.3× faster per core;
 - 4.5–7.7× faster than grit, the fastest existing multithreaded sorter (faster native port; 1.3–4.1× for the Python implementation).
 
-Across five public datasets of 1.06–257.6 M lines, a KaryoSort implementation was the fastest correct sorter in every case.
+Across five public datasets of 1.06–257.6 M lines, a KaryoSort implementation was the fastest correct sorter in every case. The results hold on x86-64 and Arm64 cloud VMs, where the output was byte-identical.
 
 For this task, the I/O path rather than the choice of sorting algorithm determines performance. Within the sort stage, one cache-local scatter is about 2× faster than a whole-array LSD radix sort, but that stage is about 10% of the run.
 
@@ -1124,6 +1163,7 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
 | Table 5, Figure 5 | `python bench/ablation_prior.py standard_selection.tsv ablout 3 <files>` (cfDNA-14M, ATAC-14M and `bench/gen_synth.py` data) |
 | Tables 5b–5c | `python bench/radix_compare.py standard_selection.tsv 3 <files>` (cfDNA-14M, ATAC-14M and `bench/gen_synth.py` data) |
 | Tables 6–8, Figure 6 | `karyosort.py --stats`; sweeps over `-j` and `--mem` |
+| Table 9 (second platform) | GitHub: Actions → benchmark → Run workflow (`.github/workflows/benchmark.yml`); or `bash bench/ci_platform.sh DATADIR OUTDIR` on any Linux machine |
 | figures | `python paper/make_figures.py` |
 | correctness | `bash tests/run_tests.sh`; `python verify.py …` |
 
@@ -1136,7 +1176,9 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
   - It starts exactly when the input exceeds 2³² bytes. dbSNP prefixes of 4.20 and 4.29 GB sort correctly; 4.30 GB gives 1,731 broken lines and 4.40 GB gives 35,078. Synthetic BED3 data behave the same: 4.2 GB is correct, and 4.4 GB gives 5.9 M broken lines. This points to a 32-bit offset overflow.
   - The repository has no issue about it.
   - Reproducer, no downloads needed: `bench/grit_4gib_check.sh`.
-- [ ] Run on native Linux and a second CPU, including cold-cache runs. Needs hardware we do not have.
+- [x] Run on native Linux and a second CPU, including cold-cache runs. Done on GitHub-hosted 4-vCPU VMs, x86-64 (EPYC 9V74) and Arm64 (Neoverse-V3), in §3.11 / Table 9. The cold-cache runs drop the inputs with `posix_fadvise`, not a root cache flush. Bare-metal many-core runs are still open, and are listed in §4.4.
+- [ ] Deposit the two cfDNA-14M files on Zenodo with the release, and fill in ‹Zenodo DOI› in §3.1. `prep_cfdna.sh` does not reproduce the subset across mawk builds; the content SHA-256 values are in `bench/ci_platform.sh`.
+- [ ] Optional: make `bench/prep_cfdna.sh` independent of the platform, e.g. sampling by a hash of the line number instead of mawk's `rand()`.
 - [x] Add real non-cfDNA inputs (cCREs, RepeatMasker, dbSNP, 10x ATAC fragments at 2.6 × 10⁸ records).
 - [x] Replace the course cfDNA data with public cfDNA (cfDNA-14M, v6) and re-measure every result that used them.
 - [ ] Add a 10⁹-record input and long-read alignments. A 10⁹-record input needs about 30 GB of text, about twice the 15 GB of memory visible to WSL2, so it must run in external mode (with enough free disk for spill files) or on a larger machine.
