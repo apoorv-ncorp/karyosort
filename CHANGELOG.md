@@ -26,6 +26,7 @@
 - `native/build.sh` builds on Arm64: it compiles libdeflate's `arm` CPU-feature code instead of the `x86` code.
 - CI: `actions/checkout` v4 -> v6. The repository uses SHA-256 object IDs, which checkout supports from v6.0.3; v4 failed before any test ran.
 - `bench/rebuild_cfdna14m.sh`: rebuilds the paper's cfDNA-14M files exactly from the public FinaleDB file and a line index deposited on Zenodo. `bench/prep_cfdna.sh` alone gives different subsets on different mawk builds.
+- Windows: `karyosort-rs` builds with Visual Studio 2026. Its C dependency libdeflate uses C11 atomics, which recent MSVC accepts only with `/std:c11`; `.cargo/config.toml` and `install.ps1` now pass it.
 - The decorate-sort-undecorate baseline (`bench/pdf_baseline.sh`) is no longer distributed; `bench/benchmark.sh` runs it only if present.
 
 

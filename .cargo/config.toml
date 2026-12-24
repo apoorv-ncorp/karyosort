@@ -1,0 +1,6 @@
+# libdeflate (C sources compiled by the libdeflate-sys crate) uses C11 atomics. Recent MSVC
+# (Visual Studio 2026, MSVC 14.5x) refuses them unless /std:c11 is given, and the crate does not
+# pass it. Only the MSVC targets are affected; GCC and Clang builds ignore these variables.
+[env]
+CFLAGS_x86_64_pc_windows_msvc = "/std:c11"
+CFLAGS_aarch64_pc_windows_msvc = "/std:c11"

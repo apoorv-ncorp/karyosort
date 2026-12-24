@@ -97,6 +97,9 @@ function Install-KaryoSort {
                 if (Get-Command cargo -ErrorAction SilentlyContinue) {
                     Say 'building karyosort-rs with cargo'
                     $env:CARGO_TARGET_DIR = Join-Path $Tmp 'target'
+                    # libdeflate needs C11 atomics, which recent MSVC enables only with /std:c11
+                    if (-not $env:CFLAGS_x86_64_pc_windows_msvc) { $env:CFLAGS_x86_64_pc_windows_msvc = '/std:c11' }
+                    if (-not $env:CFLAGS_aarch64_pc_windows_msvc) { $env:CFLAGS_aarch64_pc_windows_msvc = '/std:c11' }
                     & cargo build --release --quiet --manifest-path (Join-Path $Source 'native\rust\Cargo.toml')
                     Remove-Item Env:\CARGO_TARGET_DIR
                     if ($LASTEXITCODE -eq 0) { Copy-Item -Force (Join-Path $Tmp 'target\release\karyosort-rs.exe') $exe; $NativeOk = $true }
