@@ -1,6 +1,7 @@
 ﻿# KaryoSort
 
 [![tests](https://github.com/apoorv-ncorp/karyosort/actions/workflows/tests.yml/badge.svg)](https://github.com/apoorv-ncorp/karyosort/actions/workflows/tests.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25615686.svg)](https://doi.org/10.5281/zenodo.25615686)
 
 **Fast BED sorting in your own chromosome order.** KaryoSort keeps the lines of one or more BED
 files (`.bed` or `.bed.gz`) whose chromosome is listed in a *selection file*. It then sorts them in
@@ -196,7 +197,7 @@ See `CONTRIBUTING.md` for how to report problems and send changes, and `RELEASIN
 
 ## Citation
 
-If you use KaryoSort, please cite it; see `CITATION.cff`.
+If you use KaryoSort, please cite the archived software: Singh A. *KaryoSort* (version 1.1.0). Zenodo, 2026. doi:[10.5281/zenodo.25615687](https://doi.org/10.5281/zenodo.25615687). For all versions, use doi:[10.5281/zenodo.25615686](https://doi.org/10.5281/zenodo.25615686). Details are in `CITATION.cff`.
 
 ## License
 

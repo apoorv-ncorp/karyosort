@@ -425,7 +425,7 @@ The outputs of all three are therefore byte-identical (§3.2).
 - 140 MB of gzip, 427 MB uncompressed;
 - 13,780,382 fragments (425 MB) on the 24 selected chromosomes (chr1–22, X, Y); 55,355 on 116 other contigs.
 
-The random subset depends on the `mawk` build. Re-running `prep_cfdna.sh` on Ubuntu 24.04 (mawk 1.3.4 20240123) gave a different subset of the same size on every run (§3.11). The exact files can therefore be rebuilt from a line index into the public source file, archived on Zenodo (‹Zenodo DOI›). `bench/rebuild_cfdna14m.sh` extracts the indexed lines and checks their content against SHA-256 values. The fragments themselves are not redistributed.
+The random subset depends on the `mawk` build. Re-running `prep_cfdna.sh` on Ubuntu 24.04 (mawk 1.3.4 20240123) gave a different subset of the same size on every run (§3.11). The exact files can therefore be rebuilt from a line index into the public source file, archived on Zenodo (‹Zenodo DOI of the cfDNA-14M index›). `bench/rebuild_cfdna14m.sh` extracts the indexed lines and checks their content against SHA-256 values. The fragments themselves are not redistributed.
 
 **Synthetic data** (`bench/gen_synth.py`). About 1% of fragments fall on unselected contigs. Three models:
 - *uniform*: fragments uniform along each chromosome, with a centromere-like gap;
@@ -950,7 +950,7 @@ For this task, the I/O path rather than the choice of sorting algorithm determin
 | | |
 |---|---|
 | Project name | KaryoSort |
-| Project home page | https://github.com/apoorv-ncorp/karyosort (archived: ‹Zenodo DOI›) |
+| Project home page | https://github.com/apoorv-ncorp/karyosort (release v1.1.0 archived at Zenodo, doi:10.5281/zenodo.25615687 [46]) |
 | Operating systems | Linux, macOS and Windows (tested in CI). The benchmarks ran on Ubuntu 26.04 under WSL2 and on Ubuntu 24.04 (x86-64 and Arm64). The C port and the shell engine are Linux only. |
 | Programming language | Python ≥ 3.10 (NumPy, Numba, rapidgzip, python-isal); C11 with OpenMP and Rust ≥ 1.75 for the native ports (libdeflate); Bash, `mawk` and GNU coreutils for the fallback engine |
 | License | MIT |
@@ -978,7 +978,7 @@ Not applicable.
 
 ### Availability of data and materials
 - **Public datasets.** All benchmark data are public:
-  - plasma cfDNA, sample IH02 of Snyder et al. [6] (GEO GSE71378, SRA SRR2130051), as hg38 fragments from FinaleDB [45] (entry EE86275), used as the 13.8 M-fragment subset cfDNA-14M. The subset is rebuilt exactly from the public FinaleDB file with the line index archived at ‹Zenodo DOI› and `bench/rebuild_cfdna14m.sh`;
+  - plasma cfDNA, sample IH02 of Snyder et al. [6] (GEO GSE71378, SRA SRR2130051), as hg38 fragments from FinaleDB [45] (entry EE86275), used as the 13.8 M-fragment subset cfDNA-14M. The subset is rebuilt exactly from the public FinaleDB file with the line index archived at ‹Zenodo DOI of the cfDNA-14M index› and `bench/rebuild_cfdna14m.sh`;
   - ENCODE SCREEN cCREs V3 [39];
   - UCSC hg38 `rmsk` and `snp151Common` [9, 40, 41];
   - 10x Genomics 10k PBMC ATAC v2 fragments, CC BY 4.0 [42], used in full and as the 13.8 M-line subset ATAC-14M.
@@ -986,7 +986,7 @@ Not applicable.
   - Download URLs and the shuffling and subsetting scripts are in the repository (`bench/prep_cfdna.sh`, `bench/prep_ext.sh`, `bench/results_datasets.md`, `bench/results_cfdna14m.md`, `bench/results_public_replica.md`).
   - Synthetic data are regenerated with `bench/gen_synth.py`.
   - All benchmark scripts and raw logs are in `bench/`.
-  - The exact software version used here is archived at ‹Zenodo DOI›.
+  - The software version described here, v1.1.0, is archived at Zenodo [46] (doi:10.5281/zenodo.25615687; all versions: doi:10.5281/zenodo.25615686).
 
 ### Competing interests
 The author declares no competing interests.
@@ -1060,6 +1060,7 @@ The author takes full responsibility for the content.
 43. Bobbili MK. GRIT: Genomic Range Interval Toolkit, version 0.1.1 (crate `grit-genomics`). Software. https://github.com/manish59/grit
 44. Biggers E. libdeflate, version 1.26. Software. https://github.com/ebiggers/libdeflate
 45. Zheng H, Zhu MS, Liu Y. FinaleDB: a browser and database of cell-free DNA fragmentation patterns. *Bioinformatics.* 2021;37(16):2502–2503. doi:10.1093/bioinformatics/btaa999
+46. Singh A. KaryoSort: linear-time, byte-exact sorting of BED files in a user-defined chromosome order, version 1.1.0. Software. Zenodo; 2026. doi:10.5281/zenodo.25615687
 
 ---
 
@@ -1181,7 +1182,7 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
   - The repository has no issue about it.
   - Reproducer, no downloads needed: `bench/grit_4gib_check.sh`.
 - [x] Run on native Linux and a second CPU, including cold-cache runs. Done on GitHub-hosted 4-vCPU VMs, x86-64 (EPYC 9V74) and Arm64 (Neoverse-V3), in §3.11 / Table 9. The cold-cache runs drop the inputs with `posix_fadvise`, not a root cache flush. Bare-metal many-core runs are still open, and are listed in §4.4.
-- [ ] Deposit the cfDNA-14M line index on Zenodo (`zenodo/cfdna14m_deposit/`, CC0; prepared 2026-12-25) and fill in ‹Zenodo DOI› in §3.1 and the Declarations. The index rebuilds the paper's files exactly from the public FinaleDB file (verified), so the fragments, for which FinaleDB states no licence, are not redistributed.
+- [ ] Deposit the cfDNA-14M line index on Zenodo (`zenodo/cfdna14m_deposit/`, CC0; prepared 2026-12-25) and fill in ‹Zenodo DOI of the cfDNA-14M index› in §3.1 and the Declarations. The index rebuilds the paper's files exactly from the public FinaleDB file (verified), so the fragments, for which FinaleDB states no licence, are not redistributed.
 - [ ] Optional: make `bench/prep_cfdna.sh` independent of the platform, e.g. sampling by a hash of the line number instead of mawk's `rand()`.
 - [x] Add real non-cfDNA inputs (cCREs, RepeatMasker, dbSNP, 10x ATAC fragments at 2.6 × 10⁸ records).
 - [x] Replace the course cfDNA data with public cfDNA (cfDNA-14M, v6) and re-measure every result that used them.
@@ -1195,5 +1196,5 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
 - [x] Public repository: https://github.com/apoorv-ncorp/karyosort (`git remote`, release bundle).
 - [x] Licence: MIT. The root `LICENSE` now has the MIT text (2026-12-25). It was Apache-2.0, added by GitHub's initial commit, while `pyproject.toml`, `CITATION.cff`, `native/rust/Cargo.toml`, the manuscript and the release bundle all declared MIT.
 - [x] Replace `OWNER` with `apoorv-ncorp` in the root `pyproject.toml`, `CITATION.cff` and `CONTRIBUTING.md`, the application note and the bioRxiv form (2026-12-24).
-- [ ] Archive release v1.0.0 on Zenodo and fill in ‹Zenodo DOI› (Availability; Declarations).
+- [x] Archive the release on Zenodo: v1.1.0 (tag on commit d2936cf), doi:10.5281/zenodo.25615687; concept DOI (all versions) doi:10.5281/zenodo.25615686. The release workflow attached the native binaries, wheel, installers and SHA256SUMS. The one-line installer was tested against the release.
 - [ ] Fill in or remove the remaining ‹…› items: *Use of AI tools* (review) and *Acknowledgements*.
