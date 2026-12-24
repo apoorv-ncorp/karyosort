@@ -3,6 +3,7 @@
 ## Unreleased
 - Fix: the bash fallback engine (`quick_bed_sort.sh -e bash`, also used automatically when Numba is missing) merged the last line of an input file that has no final newline into the first line of the next input file. Each input now ends with a newline before filtering.
 - Fix: `karyosort.py --output /dev/null` (or another device) failed at the end: the output is truncated only when it is a regular file, and external mode puts its spill directory in the system temp directory when the output's directory is not writable.
+- Native ports: early write-back (`sync_file_range`) only when the output is larger than a quarter of available memory. On slow disks (4-vCPU cloud VMs) it made every write run at disk speed, so the ports were 1.3-1.5x slower than the Python version (2x faster when writing to `/dev/null`). Output unchanged.
 - Tests: the edge-case test also runs through the fallback engine (18 checks).
 - Benchmark workflow `.github/workflows/benchmark.yml` (`bench/ci_platform.sh`): cfDNA-14M on x86-64 and Arm64 GitHub runners, with warm and cold page cache and thread scaling.
 - `native/build.sh` builds on Arm64: it compiles libdeflate's `arm` CPU-feature code instead of the `x86` code.

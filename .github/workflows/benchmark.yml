@@ -4,10 +4,12 @@ name: benchmark
 # Started by hand: Actions -> benchmark -> Run workflow. Results: the run summary and the
 # "bench-<runner>" artifact (results.md).
 on:
-  push:                          # also runs when the benchmark itself changes
+  push:                          # also runs when the benchmark or the benchmarked code changes
     paths:
       - .github/workflows/benchmark.yml
       - bench/ci_platform.sh
+      - karyosort.py
+      - native/**
   workflow_dispatch:
     inputs:
       repeats:
