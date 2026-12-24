@@ -4,7 +4,8 @@
 #   2. cfDNA-14M is built from the public source and its content checked against the dataset in the paper;
 #   3. Table 1 (bench/benchmark.sh): every method, warm page cache, output compared with the GNU reference;
 #   4. cold-cache runs: the inputs are dropped from the page cache (bench/evict.py) before every timed run;
-#   5. thread scaling of KaryoSort (Python and native ports).
+#   5. thread scaling of KaryoSort (Python and native ports);
+#   6. diagnostics: gzip vs uncompressed input, file vs /dev/null output, per-stage --timings.
 # Writes OUTDIR/results.md (and appends it to $GITHUB_STEP_SUMMARY when set).
 # Usage: [PYTHON=...] [NATIVE=bin_dir] [REPEATS=3] bench/ci_platform.sh DATADIR OUTDIR
 set -uo pipefail
@@ -53,6 +54,7 @@ else
 fi
 say ""
 
+if [[ -z "${SKIP_MAIN:-}" ]]; then   # SKIP_MAIN=1 runs only the diagnostics (section 6)
 # ---- 3. Table 1 ---------------------------------------------------------------------------------------
 say "## Table 1 (warm page cache, $(nproc) threads, median of $REP runs)"
 say ""
@@ -104,6 +106,61 @@ row() {  # name cmd-prefix (threads appended as -j N)...
 }
 row "KaryoSort-py" "$PY" "$HERE/karyosort.py" -s th -c "$SEL"
 [[ -x "$NATIVE/karyosort-rs" ]] && row "KaryoSort-Rust" "$NATIVE/karyosort-rs" -c "$SEL"
+say ""
+fi
+
+# ---- 6. diagnostics: where does each implementation spend its time? ----------------------------------------
+# Same inputs three ways: gzip -> file (the normal case), gzip -> /dev/null (no output write), and
+# uncompressed -> file (no decompression); then per-stage --timings of the gzip -> file run.
+say "## Diagnostics (warm cache, $(nproc) threads, median of $REP runs; wall time in s)"
+say ""
+say '```'
+say "transparent hugepages: $(cat /sys/kernel/mm/transparent_hugepage/enabled 2>/dev/null)"
+say "dirty_ratio / dirty_background_ratio: $(cat /proc/sys/vm/dirty_ratio 2>/dev/null) / $(cat /proc/sys/vm/dirty_background_ratio 2>/dev/null)"
+PL=("$DATA/plain.a.bed" "$DATA/plain.b.bed")
+gzip -dc "${IN[0]}" > "${PL[0]}"; gzip -dc "${IN[1]}" > "${PL[1]}"
+cat "${PL[@]}" > /dev/null
+t0=$(date +%s.%N); cat "${PL[@]}" > "$OUT/w.bed"; t1=$(date +%s.%N); sync; t2=$(date +%s.%N)
+say "copy $(( $(stat -c %s "$OUT/w.bed") / 1000000 )) MB to a file: $(awk -v a="$t1" -v b="$t0" 'BEGIN{printf "%.2f", a-b}') s (page cache), then sync $(awk -v a="$t2" -v b="$t1" 'BEGIN{printf "%.2f", a-b}') s"
+rm -f "$OUT/w.bed"
+t0=$(date +%s.%N); gzip -dc "${IN[@]}" > /dev/null; t1=$(date +%s.%N)
+say "gzip -dc of both inputs, one core: $(awk -v a="$t1" -v b="$t0" 'BEGIN{printf "%.2f", a-b}') s"
+say '```'
+say ""
+med3() {  # cmd... ; prints the median wall time of REP runs
+  local ts=()
+  for ((i = 0; i < REP; i++)); do
+    /usr/bin/time -o "$OUT/.time" -f "%e" "$@" >/dev/null 2>"$OUT/.err" || { echo "FAILED: $*" >&2; cat "$OUT/.err" >&2; }
+    ts+=("$(tail -1 "$OUT/.time")"); rm -f "$OUT/d.bed"
+  done
+  printf '%s\n' "${ts[@]}" | sort -n | awk '{a[NR]=$1} END{print a[int((NR+1)/2)]}'
+}
+say "| implementation | gzip -> file | gzip -> /dev/null | uncompressed -> file |"
+say "|---|---:|---:|---:|"
+diag() {  # name cmd-prefix...   (each adds --output and the inputs)
+  local name=$1; shift
+  local a b c
+  a=$(med3 "$@" --output "$OUT/d.bed" "${IN[@]}")
+  b=$(med3 "$@" --output /dev/null "${IN[@]}")
+  c=$(med3 "$@" --output "$OUT/d.bed" "${PL[@]}")
+  say "| $name | $a | $b | $c |"
+}
+diag "KaryoSort-py" "$PY" "$HERE/karyosort.py" -s d -c "$SEL"
+[[ -x "$NATIVE/karyosort-c" ]]  && diag "KaryoSort-C"    "$NATIVE/karyosort-c"  -c "$SEL"
+[[ -x "$NATIVE/karyosort-rs" ]] && diag "KaryoSort-Rust" "$NATIVE/karyosort-rs" -c "$SEL"
+say ""
+say "Per-stage times (\`--timings\`, gzip -> file, one run after the runs above):"
+say ""
+for impl in py c rs; do
+  case $impl in
+    py) cmd=("$PY" "$HERE/karyosort.py" -s d -c "$SEL") ;;
+    c)  [[ -x "$NATIVE/karyosort-c" ]]  || continue; cmd=("$NATIVE/karyosort-c" -c "$SEL") ;;
+    rs) [[ -x "$NATIVE/karyosort-rs" ]] || continue; cmd=("$NATIVE/karyosort-rs" -c "$SEL") ;;
+  esac
+  "${cmd[@]}" --timings --output "$OUT/d.bed" "${IN[@]}" >/dev/null 2>"$OUT/timings_$impl.txt"; rm -f "$OUT/d.bed"
+  say "**KaryoSort-$impl**"; say '```'; cat "$OUT/timings_$impl.txt" | tee -a "$R"; say '```'
+done
+rm -f "${PL[@]}"
 say ""
 
 [[ -n "${GITHUB_STEP_SUMMARY:-}" ]] && cat "$R" >> "$GITHUB_STEP_SUMMARY"

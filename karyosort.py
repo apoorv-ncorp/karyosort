@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import stat
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -605,8 +606,17 @@ class Sink:
             if p is not None:
                 p.result()
         self.pool.shutdown()
-        os.ftruncate(self.fd, self.pos)
+        if stat.S_ISREG(os.fstat(self.fd).st_mode):   # not for /dev/null or other devices
+            os.ftruncate(self.fd, self.pos)
         os.close(self.fd)
+
+
+def spill_dir_for(out_path: str) -> str:
+    """Default spill directory: next to the output, or the system temp directory when that is not
+    writable (e.g. --output /dev/null)."""
+    import tempfile
+    d = os.path.dirname(os.path.abspath(out_path))
+    return d if os.access(d, os.W_OK) else tempfile.gettempdir()
 
 
 def plan_buckets(segs, K, coarse):
@@ -901,7 +911,7 @@ def run(paths, names, out_path, threads, coarse=4096, tau=32, mem=None, mode="au
             sort_segments(buf, segs, K, sink, coarse, tau, timer, stats)
         else:
             run_external(paths, tab, K, sink, threads, budget,
-                         tmpdir or os.path.dirname(os.path.abspath(out_path)), coarse, tau, timer)
+                         tmpdir or spill_dir_for(out_path), coarse, tau, timer)
     finally:
         sink.close()
     if timer:
