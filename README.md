@@ -161,6 +161,8 @@ On the same machine under native Windows 11, the same task took:
 
 All outputs were byte-identical to GNU `sort -s`.
 
+To rebuild cfDNA-14M exactly, use `bench/rebuild_cfdna14m.sh` with the line index archived at [doi:10.5281/zenodo.25615719](https://doi.org/10.5281/zenodo.25615719). It downloads the public FinaleDB source file.
+
 ## Platform support
 
 | | Linux x86_64 / ARM64 | macOS (Apple silicon / Intel) | Windows x64 |

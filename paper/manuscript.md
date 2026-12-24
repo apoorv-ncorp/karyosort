@@ -425,7 +425,7 @@ The outputs of all three are therefore byte-identical (§3.2).
 - 140 MB of gzip, 427 MB uncompressed;
 - 13,780,382 fragments (425 MB) on the 24 selected chromosomes (chr1–22, X, Y); 55,355 on 116 other contigs.
 
-The random subset depends on the `mawk` build. Re-running `prep_cfdna.sh` on Ubuntu 24.04 (mawk 1.3.4 20240123) gave a different subset of the same size on every run (§3.11). The exact files can therefore be rebuilt from a line index into the public source file, archived on Zenodo (‹Zenodo DOI of the cfDNA-14M index›). `bench/rebuild_cfdna14m.sh` extracts the indexed lines and checks their content against SHA-256 values. The fragments themselves are not redistributed.
+The random subset depends on the `mawk` build. Re-running `prep_cfdna.sh` on Ubuntu 24.04 (mawk 1.3.4 20240123) gave a different subset of the same size on every run (§3.11). The exact files can therefore be rebuilt from a line index into the public source file, archived on Zenodo (doi:10.5281/zenodo.25615719) [47]. `bench/rebuild_cfdna14m.sh` extracts the indexed lines and checks their content against SHA-256 values. The fragments themselves are not redistributed.
 
 **Synthetic data** (`bench/gen_synth.py`). About 1% of fragments fall on unselected contigs. Three models:
 - *uniform*: fragments uniform along each chromosome, with a centromere-like gap;
@@ -978,7 +978,7 @@ Not applicable.
 
 ### Availability of data and materials
 - **Public datasets.** All benchmark data are public:
-  - plasma cfDNA, sample IH02 of Snyder et al. [6] (GEO GSE71378, SRA SRR2130051), as hg38 fragments from FinaleDB [45] (entry EE86275), used as the 13.8 M-fragment subset cfDNA-14M. The subset is rebuilt exactly from the public FinaleDB file with the line index archived at ‹Zenodo DOI of the cfDNA-14M index› and `bench/rebuild_cfdna14m.sh`;
+  - plasma cfDNA, sample IH02 of Snyder et al. [6] (GEO GSE71378, SRA SRR2130051), as hg38 fragments from FinaleDB [45] (entry EE86275), used as the 13.8 M-fragment subset cfDNA-14M. The subset is rebuilt exactly from the public FinaleDB file with the line index archived at Zenodo [47] (doi:10.5281/zenodo.25615719) and `bench/rebuild_cfdna14m.sh`;
   - ENCODE SCREEN cCREs V3 [39];
   - UCSC hg38 `rmsk` and `snp151Common` [9, 40, 41];
   - 10x Genomics 10k PBMC ATAC v2 fragments, CC BY 4.0 [42], used in full and as the 13.8 M-line subset ATAC-14M.
@@ -1061,6 +1061,7 @@ The author takes full responsibility for the content.
 44. Biggers E. libdeflate, version 1.26. Software. https://github.com/ebiggers/libdeflate
 45. Zheng H, Zhu MS, Liu Y. FinaleDB: a browser and database of cell-free DNA fragmentation patterns. *Bioinformatics.* 2021;37(16):2502–2503. doi:10.1093/bioinformatics/btaa999
 46. Singh A. KaryoSort: linear-time, byte-exact sorting of BED files in a user-defined chromosome order, version 1.1.0. Software. Zenodo; 2026. doi:10.5281/zenodo.25615687
+47. Singh A. cfDNA-14M line index: exact reconstruction of the KaryoSort benchmark dataset, version 1.0. Dataset. Zenodo; 2026. doi:10.5281/zenodo.25615719
 
 ---
 
@@ -1182,7 +1183,7 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
   - The repository has no issue about it.
   - Reproducer, no downloads needed: `bench/grit_4gib_check.sh`.
 - [x] Run on native Linux and a second CPU, including cold-cache runs. Done on GitHub-hosted 4-vCPU VMs, x86-64 (EPYC 9V74) and Arm64 (Neoverse-V3), in §3.11 / Table 9. The cold-cache runs drop the inputs with `posix_fadvise`, not a root cache flush. Bare-metal many-core runs are still open, and are listed in §4.4.
-- [ ] Deposit the cfDNA-14M line index on Zenodo (`zenodo/cfdna14m_deposit/`, CC0; prepared 2026-12-25) and fill in ‹Zenodo DOI of the cfDNA-14M index› in §3.1 and the Declarations. The index rebuilds the paper's files exactly from the public FinaleDB file (verified), so the fragments, for which FinaleDB states no licence, are not redistributed.
+- [x] Deposit the cfDNA-14M line index on Zenodo: doi:10.5281/zenodo.25615719 (CC0). The rebuild was verified end to end from the files downloaded from Zenodo: the content matches the paper's files.
 - [ ] Optional: make `bench/prep_cfdna.sh` independent of the platform, e.g. sampling by a hash of the line number instead of mawk's `rand()`.
 - [x] Add real non-cfDNA inputs (cCREs, RepeatMasker, dbSNP, 10x ATAC fragments at 2.6 × 10⁸ records).
 - [x] Replace the course cfDNA data with public cfDNA (cfDNA-14M, v6) and re-measure every result that used them.
