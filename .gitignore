@@ -35,3 +35,17 @@ submission/SUBMISSION_STEPS.docx
 
 # standalone public repository (pushed separately)
 github_release/
+
+# Zenodo upload staging (data files are not committed)
+zenodo/
+
+# build outputs
+*.egg-info/
+dist/
+build/
+native/build/
+native/rust/target/
+
+# decorate-sort-undecorate baseline taken from the course's solution PDFs: kept locally, not published
+bench/pdf_baseline.sh
+bench/pdf_decorator.py

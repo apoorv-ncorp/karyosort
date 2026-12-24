@@ -1,11 +1,11 @@
 ################ properties
-110590143 /home/apoor/qbs/data/pub/atac14m/shuf.a.bed.gz
-110585552 /home/apoor/qbs/data/pub/atac14m/shuf.b.bed.gz
+110590143 ~/qbs/data/pub/atac14m/shuf.a.bed.gz
+110585552 ~/qbs/data/pub/atac14m/shuf.b.bed.gz
 lines 13835737 text 620829281 kept 13830986 kept_text 620618846 len_min 1 len_max 4684 max_start 248945774
 ################ table1 (benchmark.sh)
 bench/benchmark.sh: line 4: set: pipefail: invalid option name
-bench/benchmark.sh: line 9: /home/apoor/qbs/.venv/bin/python: No such file or directory
-bash: /home/apoor/qbs/repo/bench/reference_sort.sh: No such file or directory
+bench/benchmark.sh: line 9: ~/qbs/.venv/bin/python: No such file or directory
+bash: ~/qbs/repo/bench/reference_sort.sh: No such file or directory
 bench/benchmark.sh: line 36: syntax error near unexpected token `$'do\r''
 bench/benchmark.sh: line 36: `for k in $(printf '%s\n' "${!CMD[@]}" | sort); do'
 ################ stages
@@ -116,7 +116,7 @@ passed: 17  failed: 0
 ----
 passed: 32  failed: 0
 ################ wrapper smoke test
-/home/apoor/qbs/dbg/wr/X.standard.sorted.bed
+~/qbs/dbg/wr/X.standard.sorted.bed
 wrapper output == reference
 ################ table1 public replica
 | method | wall time (s), 3 runs | median (s) | peak RSS (MB) | output == GNU stable reference |

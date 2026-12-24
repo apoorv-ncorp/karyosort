@@ -1,0 +1,131 @@
+# Builds the downloads for a release. Push a tag such as v1.1.0 to run it:
+#   karyosort-rs-<target>.tar.gz / .zip  native binaries for Linux, macOS and Windows
+#   karyosort-<version>-py3-none-any.whl  and the source distribution
+#   install.sh, install.ps1, SHA256SUMS
+# The installers download these files from the release.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:   # builds the files without publishing a release
+
+permissions:
+  contents: write
+
+jobs:
+  check-version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
+      - name: Tag, pyproject.toml, karyosort.py and Cargo.toml agree
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          grep -q "^version = \"$v\"" pyproject.toml || { echo "pyproject.toml version != $v"; exit 1; }
+          grep -q "^__version__ = \"$v\"" karyosort.py || { echo "karyosort.py __version__ != $v"; exit 1; }
+          grep -q "^version = \"$v\"" native/rust/Cargo.toml || { echo "Cargo.toml version != $v"; exit 1; }
+
+  native:
+    needs: check-version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux: built against glibc 2.17 with cargo-zigbuild, so the binaries run on old clusters too
+          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest, zig: true, run: true }
+          - { target: aarch64-unknown-linux-gnu, os: ubuntu-latest, zig: true, run: false }
+          - { target: aarch64-apple-darwin, os: macos-latest, zig: false, run: true }
+          - { target: x86_64-apple-darwin, os: macos-latest, zig: false, run: false }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, zig: false, run: true }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: actions/setup-python@v5
+        if: matrix.zig
+        with:
+          python-version: "3.12"
+      - name: Install cargo-zigbuild
+        if: matrix.zig
+        run: python -m pip install cargo-zigbuild
+      - name: Build
+        shell: bash
+        run: |
+          if [ "${{ matrix.zig }}" = true ]; then
+            cargo zigbuild --release --locked --target "${{ matrix.target }}.2.17" --manifest-path native/rust/Cargo.toml
+          else
+            cargo build --release --locked --target "${{ matrix.target }}" --manifest-path native/rust/Cargo.toml
+          fi
+      - name: Smoke test
+        if: matrix.run
+        shell: bash
+        run: |
+          ext=""; [ "$RUNNER_OS" = Windows ] && ext=.exe
+          bin="native/rust/target/${{ matrix.target }}/release/karyosort-rs$ext"
+          "$bin" --version
+          printf 'chr2\t5\t9\nchr1\t7\t8\nchrM\t1\t2\nchr1\t3\t4\n' > t.bed
+          printf 'chr1\nchr2\n' > sel.tsv
+          "$bin" -c sel.tsv --output o.bed t.bed
+          printf 'chr1\t3\t4\nchr1\t7\t8\nchr2\t5\t9\n' > want.bed
+          cmp o.bed want.bed
+      - name: Package
+        shell: bash
+        run: |
+          name="karyosort-rs-${{ matrix.target }}"
+          mkdir "$name"
+          cp LICENSE README.md "$name/"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cp "native/rust/target/${{ matrix.target }}/release/karyosort-rs.exe" "$name/"
+            7z a -tzip "$name.zip" "$name" > /dev/null
+          else
+            cp "native/rust/target/${{ matrix.target }}/release/karyosort-rs" "$name/"
+            tar -czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.target }}
+          path: karyosort-rs-${{ matrix.target }}.*
+
+  python:
+    needs: check-version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build wheel and source distribution
+        run: |
+          python -m pip install build
+          python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python
+          path: dist/*
+
+  publish:
+    needs: [native, python]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Add installers and checksums
+        run: |
+          cp install.sh install.ps1 dist/
+          cd dist && sha256sum * > SHA256SUMS && cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: dist/*
+      - name: Publish the GitHub release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

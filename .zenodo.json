@@ -1,0 +1,22 @@
+{
+  "title": "KaryoSort: linear-time, byte-exact sorting of BED files in a user-defined chromosome order",
+  "upload_type": "software",
+  "description": "KaryoSort keeps the lines of one or more BED files (.bed or .bed.gz) whose chromosome is listed in a selection file, and sorts them in the order of that file, then by start and end. Ties keep their input order, so the output is byte-identical to LC_ALL=C sort -s. It packs each record into one 64-bit order-embedding key and sorts the keys with a stable, merge-free parallel distribution sort fused with parallel gzip decompression. Implementations: Python with Numba (with a bounded-memory external mode and a portable pure-Python engine), Rust (Linux, macOS, Windows) and C (Linux), all producing identical bytes.",
+  "creators": [
+    {
+      "name": "Singh, Apoorv",
+      "affiliation": "Indian Institute of Technology Roorkee"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "bioinformatics",
+    "BED",
+    "genomic intervals",
+    "sorting",
+    "radix sort",
+    "distribution sort",
+    "cell-free DNA"
+  ],
+  "access_right": "open"
+}

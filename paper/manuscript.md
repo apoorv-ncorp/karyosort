@@ -188,7 +188,7 @@ within the *bit budget* 0 ≤ r < 2⁷, 0 ≤ s < 2³⁶ and 0 ≤ e − s < 2²
 - a length of 2²⁰ or more;
 - a line longer than 16 MiB.
 
-The wrapper then reruns the job with the fallback engine (§2.8). Correctness therefore never depends on the budget.
+`karyosort.py` then switches automatically to its portable engine, and the wrapper `quick_bed_sort.sh` to its shell engine (§2.8). Correctness therefore never depends on the budget.
 
 **Relation to existing keys.**
 - SAMtools has radix-sorted a packed (reference id, position, strand) key since release 1.9 (2018) [19, 20].
@@ -355,15 +355,17 @@ input : BED files F1..Fm (gzip or plain), selection list S, threads T
 - **Relation to prior work.** This is the external-memory distribution sort [27, 28], with split points taken from the prior instead of from samples.
 - **Memory guarantee and its limit.** Peak memory is bounded by about M plus the runtime, *unless* a single start position holds more than M/3 bytes of lines; recursion cannot split such a range. A two-word key with a sequence-number tie-break would remove this limit (§4.4).
 
-### 2.8 Fallback engine, wrapper and verifier
+### 2.8 Fallback engines, wrapper and verifier
+**Portable engine.** For inputs outside the fast path, `karyosort.py` switches automatically to a pure-Python engine. Such inputs are malformed or non-numeric fields, out-of-budget coordinates or lengths, or more than 127 selected chromosomes. The portable engine is slower, but its output is still byte-identical to `sort -s`. `--engine fast` disables the switch and exits with status 3 instead.
+
 **Wrapper.** `quick_bed_sort.sh` runs KaryoSort and switches to the bash engine when needed. It writes `<outdir>/<sample>.<selection-tag>.sorted.bed`.
 
-**Fallback engine.**
+**Shell engine.**
 1. `mawk` partitions the lines by rank.
 2. GNU `sort -s -k2,2n -k3,3n` sorts each partition; partitions are sorted in parallel.
 3. The partitions are concatenated in selection order.
 
-It is portable, needs about 0.11 GB, and runs automatically when Numba is missing or the bit budget is exceeded.
+It needs about 0.11 GB, and the wrapper runs it automatically when Numba is missing or the bit budget is exceeded.
 
 **Verifier.** `verify.py` shares no code with KaryoSort. It checks:
 - line counts;
@@ -377,7 +379,9 @@ It is portable, needs about 0.11 GB, and runs automatically when Numba is missin
 - data shapes: synthetic uniform, clustered and adversarial data, each in normal and reversed selection order;
 - external mode with a 24 MB budget.
 
-**Implementation.** About 900 lines of Python using:
+A second, cross-platform suite (`tests/test_cross_platform.py`, 13 checks with `karyosort-rs`) runs in CI on Linux, macOS and Windows with Python 3.10 and 3.13. CI also tests the installers on all three systems.
+
+**Implementation.** About 1,100 lines of Python using:
 - NumPy;
 - Numba [29]: native compilation, parallel loops, cached compilation;
 - rapidgzip [26];
@@ -386,7 +390,7 @@ It is portable, needs about 0.11 GB, and runs automatically when Numba is missin
 ### 2.9 Native implementations in C and Rust
 To separate the algorithm from the runtime, we implemented the same in-memory pipeline twice more:
 - **karyosort-c:** C11 with OpenMP, about 670 lines.
-- **karyosort-rs:** Rust with standard-library scoped threads and no async runtime, about 790 lines.
+- **karyosort-rs:** Rust with standard-library scoped threads and no async runtime, about 1,000 lines. Its operating-system calls are in one module, so it builds on Linux, macOS and Windows. Prebuilt binaries are attached to each GitHub release.
 
 **What is identical across all three implementations:**
 - key packing (Definition 1);
@@ -421,7 +425,7 @@ The outputs of all three are therefore byte-identical (§3.2).
 - 140 MB of gzip, 427 MB uncompressed;
 - 13,780,382 fragments (425 MB) on the 24 selected chromosomes (chr1–22, X, Y); 55,355 on 116 other contigs.
 
-The random subset depends on the `mawk` build. Re-running `prep_cfdna.sh` on Ubuntu 24.04 (mawk 1.3.4 20240123) gave a different subset of the same size on every run (§3.11). The exact files used here are therefore archived (‹Zenodo DOI›), and `bench/ci_platform.sh` records their content SHA-256.
+The random subset depends on the `mawk` build. Re-running `prep_cfdna.sh` on Ubuntu 24.04 (mawk 1.3.4 20240123) gave a different subset of the same size on every run (§3.11). The exact files can therefore be rebuilt from a line index into the public source file, archived on Zenodo (‹Zenodo DOI›). `bench/rebuild_cfdna14m.sh` extracts the indexed lines and checks their content against SHA-256 values. The fragments themselves are not redistributed.
 
 **Synthetic data** (`bench/gen_synth.py`). About 1% of fragments fall on unselected contigs. Three models:
 - *uniform*: fragments uniform along each chromosome, with a centromere-like gap;
@@ -947,11 +951,11 @@ For this task, the I/O path rather than the choice of sorting algorithm determin
 |---|---|
 | Project name | KaryoSort |
 | Project home page | https://github.com/apoorv-ncorp/karyosort (archived: ‹Zenodo DOI›) |
-| Operating systems | Linux (tested on Ubuntu 26.04 under WSL2); macOS expected to work |
+| Operating systems | Linux, macOS and Windows (tested in CI). The benchmarks ran on Ubuntu 26.04 under WSL2 and on Ubuntu 24.04 (x86-64 and Arm64). The C port and the shell engine are Linux only. |
 | Programming language | Python ≥ 3.10 (NumPy, Numba, rapidgzip, python-isal); C11 with OpenMP and Rust ≥ 1.75 for the native ports (libdeflate); Bash, `mawk` and GNU coreutils for the fallback engine |
 | License | MIT |
 | Restrictions for non-academic use | none |
-| Installation | `pip install .` (Python version); `native/build.sh` (C/Rust ports) |
+| Installation | One-line installers: `install.sh` (Linux, macOS) and `install.ps1` (Windows); or `pip install git+https://github.com/apoorv-ncorp/karyosort`. Prebuilt `karyosort-rs` binaries are on each release. `native/build.sh` builds the C and Rust ports for benchmarking. |
 
 ## Abbreviations
 | abbreviation | meaning |
@@ -974,7 +978,7 @@ Not applicable.
 
 ### Availability of data and materials
 - **Public datasets.** All benchmark data are public:
-  - plasma cfDNA, sample IH02 of Snyder et al. [6] (GEO GSE71378, SRA SRR2130051), as hg38 fragments from FinaleDB [45] (entry EE86275), used as the 13.8 M-fragment subset cfDNA-14M;
+  - plasma cfDNA, sample IH02 of Snyder et al. [6] (GEO GSE71378, SRA SRR2130051), as hg38 fragments from FinaleDB [45] (entry EE86275), used as the 13.8 M-fragment subset cfDNA-14M. The subset is rebuilt exactly from the public FinaleDB file with the line index archived at ‹Zenodo DOI› and `bench/rebuild_cfdna14m.sh`;
   - ENCODE SCREEN cCREs V3 [39];
   - UCSC hg38 `rmsk` and `snp151Common` [9, 40, 41];
   - 10x Genomics 10k PBMC ATAC v2 fragments, CC BY 4.0 [42], used in full and as the 13.8 M-line subset ATAC-14M.
@@ -1177,7 +1181,7 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
   - The repository has no issue about it.
   - Reproducer, no downloads needed: `bench/grit_4gib_check.sh`.
 - [x] Run on native Linux and a second CPU, including cold-cache runs. Done on GitHub-hosted 4-vCPU VMs, x86-64 (EPYC 9V74) and Arm64 (Neoverse-V3), in §3.11 / Table 9. The cold-cache runs drop the inputs with `posix_fadvise`, not a root cache flush. Bare-metal many-core runs are still open, and are listed in §4.4.
-- [ ] Deposit the two cfDNA-14M files on Zenodo with the release, and fill in ‹Zenodo DOI› in §3.1. `prep_cfdna.sh` does not reproduce the subset across mawk builds; the content SHA-256 values are in `bench/ci_platform.sh`.
+- [ ] Deposit the cfDNA-14M line index on Zenodo (`zenodo/cfdna14m_deposit/`, CC0; prepared 2026-12-25) and fill in ‹Zenodo DOI› in §3.1 and the Declarations. The index rebuilds the paper's files exactly from the public FinaleDB file (verified), so the fragments, for which FinaleDB states no licence, are not redistributed.
 - [ ] Optional: make `bench/prep_cfdna.sh` independent of the platform, e.g. sampling by a hash of the line number instead of mawk's `rand()`.
 - [x] Add real non-cfDNA inputs (cCREs, RepeatMasker, dbSNP, 10x ATAC fragments at 2.6 × 10⁸ records).
 - [x] Replace the course cfDNA data with public cfDNA (cfDNA-14M, v6) and re-measure every result that used them.

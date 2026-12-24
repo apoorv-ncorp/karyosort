@@ -3,8 +3,8 @@ uutils pinned: sort (uutils coreutils) 0.8.0; system: sort (uutils coreutils) 0.
 -rw-r--r-- 1 apoor apoor 70082735 Dec  4 16:54 shuf.a.bed.gz
 -rw-r--r-- 1 apoor apoor 70083344 Dec  4 16:54 shuf.b.bed.gz
 ################ properties
-70082735 /home/apoor/qbs/data/pub/cfdna14m/shuf.a.bed.gz
-70083344 /home/apoor/qbs/data/pub/cfdna14m/shuf.b.bed.gz
+70082735 ~/qbs/data/pub/cfdna14m/shuf.a.bed.gz
+70083344 ~/qbs/data/pub/cfdna14m/shuf.b.bed.gz
 lines 13835737 text 426664221 kept 13780382 kept_text 424923202 len_min 2 len_max 431 max_start 248946357 frac_lt100 0.2614
 short_peak 53 long_peak 167 frac_in_24_700 0.99993
 off_selection_lines 55355 in 116 contigs

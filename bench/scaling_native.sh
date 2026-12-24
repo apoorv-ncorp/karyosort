@@ -7,7 +7,7 @@
 set -uo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${PYTHON:-$HERE/.venv/bin/python}"
-NATIVE="${NATIVE:-$HOME/qbs/native/build/bin}"
+NATIVE="${NATIVE:-$HERE/native/build/bin}"
 GRIT="${GRIT:-$(command -v grit || echo "$HOME/.cargo/bin/grit")}"
 LIMIT_KB="${LIMIT_KB:-11534336}"; MEM="${KS_MEM:-9G}"
 DATA="$1"; OUT="$2"; mkdir -p "$OUT"

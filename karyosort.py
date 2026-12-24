@@ -40,14 +40,23 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
+__version__ = "1.1.0"
 EXIT_FALLBACK = 3
 
 try:
     import numba as nb
     from numba import njit, prange
-except ImportError:  # pragma: no cover
-    sys.stderr.write("karyosort: numba not available\n")
-    sys.exit(EXIT_FALLBACK)
+
+    HAVE_NUMBA = True
+except ImportError:  # pragma: no cover - the portable engine still works
+    nb = None
+    HAVE_NUMBA = False
+    prange = range
+
+    def njit(*args, **kwargs):
+        if len(args) == 1 and callable(args[0]) and not kwargs:
+            return args[0]
+        return lambda f: f
 
 SENT = np.int64(0x7FFFFFFFFFFFFFFF)  # key of filtered-out lines (sorts last, skipped)
 START_BITS = 36
@@ -564,7 +573,8 @@ class Sink:
     """Output file written with positional writes from a small ring of part buffers."""
 
     def __init__(self, path: str, part_bytes: int = 64 << 20, nbuf: int = 3):
-        self.fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+        self.fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o644)
+        self.lock = None if hasattr(os, "pwrite") else __import__("threading").Lock()
         self.pos = 0
         self.part_bytes = part_bytes
         self.ring = [None] * nbuf
@@ -586,10 +596,18 @@ class Sink:
         i = self.k % len(self.ring)
         fd, at, mv = self.fd, self.pos, memoryview(arr)[:nbytes]
 
+        lock = self.lock
+
         def put():
             a = 0
-            while a < nbytes:
-                a += os.pwrite(fd, mv[a:], at + a)
+            if lock is None:
+                while a < nbytes:
+                    a += os.pwrite(fd, mv[a:], at + a)
+                return
+            with lock:  # Windows: no pwrite, so seek + write under a lock
+                os.lseek(fd, at, os.SEEK_SET)
+                while a < nbytes:
+                    a += os.write(fd, mv[a:])
 
         self.pending[i] = self.pool.submit(put)
         self.pos += nbytes
@@ -837,9 +855,42 @@ def available_memory() -> int:
                     return int(line.split()[1]) * 1024
     except OSError:
         pass
+    if sys.platform == "win32":
+        try:
+            import ctypes
+
+            class MEMORYSTATUSEX(ctypes.Structure):
+                _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                            ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                            ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                            ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                            ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+
+            st = MEMORYSTATUSEX()
+            st.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+            if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(st)):
+                return int(st.ullAvailPhys)
+        except (OSError, AttributeError):
+            pass
+        return 4 << 30
     try:
         return os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")
-    except (ValueError, OSError):
+    except (ValueError, OSError, AttributeError):
+        pass
+    try:  # macOS has no SC_AVPHYS_PAGES: count free + inactive + purgeable pages from vm_stat
+        import re
+        import subprocess
+
+        out = subprocess.run(["vm_stat"], capture_output=True, text=True, timeout=5).stdout
+        page = int(re.search(r"page size of (\d+)", out).group(1))
+        pages = sum(int(m) for m in re.findall(r"Pages (?:free|inactive|purgeable):\s+(\d+)", out))
+        if pages:
+            return pages * page
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError):
+        pass
+    try:
+        return os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") // 2
+    except (ValueError, OSError, AttributeError):
         return 4 << 30
 
 
@@ -919,9 +970,79 @@ def run(paths, names, out_path, threads, coarse=4096, tau=32, mem=None, mode="au
     return mode
 
 
+# ---------------------------------- portable engine --------------------------------------
+_NUM = None
+
+
+def _gnu_numeric(field: bytes):
+    """Key of `LC_ALL=C sort -n` for one field: leading blanks, optional '-', digits, optional
+    '.digits'; anything else counts as 0.  Exact for any number of digits."""
+    global _NUM
+    if field.isdigit():
+        return int(field)
+    if _NUM is None:
+        import re
+
+        _NUM = re.compile(rb"[ \t]*(-?)(\d*)(?:\.(\d*))?")
+    m = _NUM.match(field)
+    sign, ip, fp = m.group(1), m.group(2), (m.group(3) or b"").rstrip(b"0")
+    if not ip and not fp:
+        return 0
+    if not fp:
+        return -int(ip) if sign else int(ip)
+    from fractions import Fraction
+
+    v = Fraction(int((ip or b"0") + fp), 10 ** len(fp))
+    return -v if sign else v
+
+
+def run_portable(paths, names, out_path) -> int:
+    """Pure-Python engine: same output as the fast path and as `sort -s` (stable ties), for any
+    input: malformed fields, coordinates beyond 2^36, fragments of 1 Mb or more, more than 127
+    selected chromosomes, or no Numba.  Slower and holds the selected lines in memory."""
+    rank = {nm: r for r, nm in enumerate(names)}
+    groups = [[] for _ in names]
+    for p in paths:
+        with _open_stream(p, 1, low_mem=True) as fh:
+            rest = b""
+            while True:
+                block = fh.read(16 << 20)
+                if not block:
+                    break
+                lines = (rest + block).split(b"\n")
+                rest = lines.pop()
+                for ln in lines:
+                    r = rank.get(ln.split(b"\t", 1)[0])
+                    if r is not None:
+                        groups[r].append(ln)
+            if rest:
+                r = rank.get(rest.split(b"\t", 1)[0])
+                if r is not None:
+                    groups[r].append(rest)
+
+    def key(ln):
+        f = ln.split(b"\t", 3)
+        return (_gnu_numeric(f[1]) if len(f) > 1 else 0, _gnu_numeric(f[2]) if len(f) > 2 else 0)
+
+    n = 0
+    with open(out_path, "wb") as out:
+        for g in groups:
+            if g:
+                g.sort(key=key)  # stable: ties keep input order
+                out.write(b"\n".join(g))
+                out.write(b"\n")
+                n += len(g)
+    return n
+
+
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description="KaryoSort quick BED sort (filter + custom chromosome order).")
-    ap.add_argument("-s", "--sample", required=True, help="sample name, e.g. X")
+    ap = argparse.ArgumentParser(
+        prog="karyosort",
+        description="KaryoSort: keep the BED lines whose chromosome is in a selection file and sort them "
+                    "in that order, then by start and end. Ties keep input order (same bytes as `sort -s`).",
+        epilog="example: karyosort -c selection.tsv --output sorted.bed run1.bed.gz run2.bed.gz")
+    ap.add_argument("-V", "--version", action="version", version=f"karyosort {__version__}")
+    ap.add_argument("-s", "--sample", help="sample name, e.g. X (needed unless --output is given)")
     ap.add_argument("-c", "--selection", required=True, help="selection file (one chromosome per line, in order)")
     ap.add_argument("-o", "--outdir", default="sorted_bed_file_per_sample")
     ap.add_argument("-n", "--tag", help="selection tag used in the output name (default: from selection file name)")
@@ -935,22 +1056,44 @@ def main(argv=None) -> int:
     ap.add_argument("--tau", type=int, default=32, help="insertion-sort threshold")
     ap.add_argument("--timings", action="store_true", help="print per-stage timings to stderr")
     ap.add_argument("--stats", action="store_true", help="print bucket statistics (chi^2) to stderr")
+    ap.add_argument("--engine", choices=["auto", "fast", "portable"], default="auto",
+                    help="fast = Numba engine (exit status 3 if the input is outside its limits); "
+                         "portable = pure Python, any input; auto (default) = fast, else portable")
     ap.add_argument("inputs", nargs="+", help="BED files (.bed or .bed.gz) of the sample")
     a = ap.parse_args(argv)
+    if not a.sample and not a.output:
+        ap.error("give -s SAMPLE (output: OUTDIR/SAMPLE.TAG.sorted.bed) or --output FILE")
+    for f in [a.selection, *a.inputs]:
+        if not os.path.isfile(f):
+            ap.error(f"file not found: {f}")
 
-    nb.set_num_threads(max(1, min(a.threads, nb.config.NUMBA_NUM_THREADS)))
     timer = Timer(a.timings)
     names = load_selection(a.selection)
     tag = a.tag or selection_tag(a.selection)
     out_path = a.output or os.path.join(a.outdir, f"{a.sample}.{tag}.sorted.bed")
+    if os.path.exists(out_path) and any(os.path.samefile(out_path, f) for f in a.inputs):
+        ap.error(f"the output would overwrite an input: {out_path}")
     os.makedirs(os.path.dirname(out_path) or ".", exist_ok=True)
     stats = {} if a.stats else None
-    try:
-        mode = run(a.inputs, names, out_path, a.threads, a.coarse, a.tau,
-                   parse_size(a.mem) if a.mem else None, a.mode, a.tmpdir, timer, stats)
-    except OverflowError as exc:
-        sys.stderr.write(f"karyosort: fast path not applicable ({exc}); use fallback\n")
-        return EXIT_FALLBACK
+    reason = None if HAVE_NUMBA else "numba not available"
+    if a.engine == "portable":
+        reason = "--engine portable"
+    elif reason is None:
+        nb.set_num_threads(max(1, min(a.threads, nb.config.NUMBA_NUM_THREADS)))
+        try:
+            mode = run(a.inputs, names, out_path, a.threads, a.coarse, a.tau,
+                       parse_size(a.mem) if a.mem else None, a.mode, a.tmpdir, timer, stats)
+        except OverflowError as exc:
+            reason = f"fast path not applicable ({exc})"
+    if reason is not None:
+        if a.engine == "fast":
+            sys.stderr.write(f"karyosort: {reason}; use fallback\n")
+            return EXIT_FALLBACK
+        if a.engine == "auto":
+            sys.stderr.write(f"karyosort: {reason}; using the portable engine\n")
+        run_portable(a.inputs, names, out_path)
+        timer.lap("portable engine")
+        mode = "portable"
     if a.timings:
         sys.stderr.write(f"  mode: {mode}\n")
     timer.report()

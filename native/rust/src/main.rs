@@ -9,11 +9,10 @@
 //!   writer thread (double buffered).
 //! In-memory only: exits with status 3 (fallback) if the need exceeds the memory budget, or if a
 //! selected line is malformed / outside the bit budget.
+//! Runs on Linux, macOS and Windows; the operating-system calls are in `mod plat` below.
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
-use std::os::unix::fs::FileExt;
-use std::os::unix::io::AsRawFd;
 use std::process::exit;
 use std::sync::atomic::{AtomicI64, AtomicUsize, Ordering::Relaxed};
 use std::time::Instant;
@@ -70,6 +69,227 @@ where
 fn die(msg: &str) -> ! {
     eprintln!("karyosort-rs: {msg}");
     exit(1)
+}
+
+// ------------------------------------------------------------------ platform layer
+/// Linux and macOS: one anonymous mapping reserves the address space for all inputs (pages are
+/// backed on first touch), plain inputs are mapped straight into it, positional I/O is pread/pwrite.
+#[cfg(unix)]
+mod plat {
+    use std::fs::File;
+    use std::os::unix::fs::FileExt;
+    use std::os::unix::io::AsRawFd;
+
+    pub fn read_exact_at(f: &File, buf: &mut [u8], off: u64) -> std::io::Result<()> {
+        f.read_exact_at(buf, off)
+    }
+
+    /// `flush`: start write-back now so dirty pages do not accumulate. Only for outputs that are
+    /// large relative to free memory: on a slow disk it makes the write run at disk speed.
+    pub fn write_all_at(f: &File, buf: &[u8], off: u64, flush: bool) -> std::io::Result<()> {
+        let r = f.write_all_at(buf, off);
+        #[cfg(target_os = "linux")]
+        if flush {
+            unsafe { libc::sync_file_range(f.as_raw_fd(), off as i64, buf.len() as i64, libc::SYNC_FILE_RANGE_WRITE) };
+        }
+        #[cfg(not(target_os = "linux"))]
+        let _ = flush;
+        r
+    }
+
+    pub fn page_size() -> usize {
+        let p = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        if p > 0 {
+            p as usize
+        } else {
+            4096
+        }
+    }
+
+    /// Reserve `n` bytes of address space; nothing is allocated until a page is touched.
+    pub fn reserve(n: usize) -> Option<*mut u8> {
+        let m = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                n,
+                libc::PROT_READ | libc::PROT_WRITE,
+                libc::MAP_PRIVATE | libc::MAP_ANON | libc::MAP_NORESERVE,
+                -1,
+                0,
+            )
+        };
+        if m == libc::MAP_FAILED {
+            None
+        } else {
+            Some(m as *mut u8)
+        }
+    }
+
+    /// Make [p, p + n) of a reserved region usable (no-op: Unix backs pages on first touch).
+    pub fn commit(_p: *mut u8, _n: usize) -> bool {
+        true
+    }
+
+    /// Read-only view of a whole file.
+    pub struct Mapped(*mut libc::c_void, usize);
+    impl Mapped {
+        pub fn bytes(&self) -> &[u8] {
+            unsafe { std::slice::from_raw_parts(self.0 as *const u8, self.1) }
+        }
+    }
+    impl Drop for Mapped {
+        fn drop(&mut self) {
+            unsafe { libc::munmap(self.0, self.1) };
+        }
+    }
+    pub fn map_file(f: &File, n: usize) -> Option<Mapped> {
+        let m = unsafe { libc::mmap(std::ptr::null_mut(), n, libc::PROT_READ, libc::MAP_PRIVATE, f.as_raw_fd(), 0) };
+        if m == libc::MAP_FAILED {
+            return None;
+        }
+        unsafe { libc::madvise(m, n, libc::MADV_SEQUENTIAL) };
+        Some(Mapped(m, n))
+    }
+
+    /// Map the first `n` bytes of `f` over [dst, dst + n) (dst page aligned); false if impossible.
+    pub fn map_file_at(f: &File, dst: *mut u8, n: usize) -> bool {
+        let m = unsafe {
+            libc::mmap(dst as *mut _, n, libc::PROT_READ, libc::MAP_PRIVATE | libc::MAP_FIXED, f.as_raw_fd(), 0)
+        };
+        if m == libc::MAP_FAILED {
+            return false;
+        }
+        unsafe { libc::madvise(m, n, libc::MADV_WILLNEED) };
+        true
+    }
+
+    #[cfg(target_os = "linux")]
+    pub fn mem_available() -> Option<usize> {
+        std::fs::read_to_string("/proc/meminfo").ok().and_then(|s| {
+            s.lines()
+                .find(|l| l.starts_with("MemAvailable:"))
+                .and_then(|l| l.split_whitespace().nth(1)?.parse::<usize>().ok())
+                .map(|kb| kb * 1024)
+        })
+    }
+
+    /// macOS: free + inactive + purgeable pages from vm_stat (as in karyosort.py), else half of RAM.
+    #[cfg(not(target_os = "linux"))]
+    pub fn mem_available() -> Option<usize> {
+        if let Ok(o) = std::process::Command::new("vm_stat").output() {
+            let t = String::from_utf8_lossy(&o.stdout);
+            let page = t
+                .split("page size of ")
+                .nth(1)
+                .and_then(|r| r.split_whitespace().next()?.parse::<usize>().ok())
+                .unwrap_or(4096);
+            let pages: usize = t
+                .lines()
+                .filter(|l| {
+                    l.starts_with("Pages free:") || l.starts_with("Pages inactive:") || l.starts_with("Pages purgeable:")
+                })
+                .filter_map(|l| l.split(':').nth(1)?.trim().trim_end_matches('.').parse::<usize>().ok())
+                .sum();
+            if pages > 0 {
+                return Some(pages * page);
+            }
+        }
+        let total = unsafe { libc::sysconf(libc::_SC_PHYS_PAGES) };
+        (total > 0).then(|| total as usize * page_size() / 2)
+    }
+}
+
+/// Windows: VirtualAlloc reserves the region and commits each input's part as it is filled
+/// (committed memory counts against the commit limit, so the gzip size estimate is tried first).
+#[cfg(windows)]
+mod plat {
+    use std::ffi::c_void;
+    use std::fs::File;
+    use std::os::windows::fs::FileExt;
+
+    const MEM_COMMIT: u32 = 0x1000;
+    const MEM_RESERVE: u32 = 0x2000;
+    const PAGE_READWRITE: u32 = 0x04;
+
+    #[repr(C)]
+    struct MemoryStatusEx {
+        length: u32,
+        memory_load: u32,
+        total_phys: u64,
+        avail_phys: u64,
+        total_page_file: u64,
+        avail_page_file: u64,
+        total_virtual: u64,
+        avail_virtual: u64,
+        avail_extended_virtual: u64,
+    }
+
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn VirtualAlloc(addr: *mut c_void, size: usize, alloc_type: u32, protect: u32) -> *mut c_void;
+        fn GlobalMemoryStatusEx(buf: *mut MemoryStatusEx) -> i32;
+    }
+
+    pub fn read_exact_at(f: &File, mut buf: &mut [u8], mut off: u64) -> std::io::Result<()> {
+        while !buf.is_empty() {
+            match f.seek_read(buf, off)? {
+                0 => return Err(std::io::ErrorKind::UnexpectedEof.into()),
+                n => {
+                    buf = &mut buf[n..];
+                    off += n as u64;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn write_all_at(f: &File, mut buf: &[u8], mut off: u64, _flush: bool) -> std::io::Result<()> {
+        while !buf.is_empty() {
+            match f.seek_write(buf, off)? {
+                0 => return Err(std::io::ErrorKind::WriteZero.into()),
+                n => {
+                    buf = &buf[n..];
+                    off += n as u64;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    pub fn page_size() -> usize {
+        4096
+    }
+
+    pub fn reserve(n: usize) -> Option<*mut u8> {
+        let m = unsafe { VirtualAlloc(std::ptr::null_mut(), n, MEM_RESERVE, PAGE_READWRITE) };
+        (!m.is_null()).then_some(m as *mut u8)
+    }
+
+    pub fn commit(p: *mut u8, n: usize) -> bool {
+        n == 0 || !unsafe { VirtualAlloc(p as *mut c_void, n, MEM_COMMIT, PAGE_READWRITE) }.is_null()
+    }
+
+    pub struct Mapped(Vec<u8>);
+    impl Mapped {
+        pub fn bytes(&self) -> &[u8] {
+            &self.0
+        }
+    }
+    pub fn map_file(f: &File, n: usize) -> Option<Mapped> {
+        let mut v = vec![0u8; n];
+        read_exact_at(f, &mut v, 0).ok()?;
+        Some(Mapped(v))
+    }
+
+    pub fn map_file_at(_f: &File, _dst: *mut u8, _n: usize) -> bool {
+        false
+    }
+
+    pub fn mem_available() -> Option<usize> {
+        let mut st: MemoryStatusEx = unsafe { std::mem::zeroed() };
+        st.length = std::mem::size_of::<MemoryStatusEx>() as u32;
+        (unsafe { GlobalMemoryStatusEx(&mut st) } != 0).then_some(st.avail_phys as usize)
+    }
 }
 
 struct Timer {
@@ -142,13 +362,14 @@ struct Input {
     path: String,
     gz: bool,
     fsize: usize,
+    est: usize,
     cap: usize,
     base: usize,
 }
 
 fn gz_estimate(f: &File, csize: usize) -> usize {
     let mut t = [0u8; 4];
-    if csize >= 18 && f.read_exact_at(&mut t, (csize - 4) as u64).is_err() {
+    if csize >= 18 && plat::read_exact_at(f, &mut t, (csize - 4) as u64).is_err() {
         t = [0; 4];
     }
     let mut isz = u32::from_le_bytes(t) as u64;
@@ -170,14 +391,8 @@ fn gunzip_into(path: &str, dst: &mut [u8]) -> Option<usize> {
     if csize == 0 {
         return Some(0);
     }
-    let inp = unsafe {
-        let m = libc::mmap(std::ptr::null_mut(), csize, libc::PROT_READ, libc::MAP_PRIVATE, f.as_raw_fd(), 0);
-        if m == libc::MAP_FAILED {
-            die("mmap failed");
-        }
-        libc::madvise(m, csize, libc::MADV_SEQUENTIAL);
-        std::slice::from_raw_parts(m as *const u8, csize)
-    };
+    let mapped = plat::map_file(&f, csize).unwrap_or_else(|| die("cannot read input"));
+    let inp = mapped.bytes();
     let d = unsafe { libdeflate_alloc_decompressor() };
     let (mut ip, mut op) = (0usize, 0usize);
     let mut ok = true;
@@ -210,10 +425,8 @@ fn gunzip_into(path: &str, dst: &mut [u8]) -> Option<usize> {
         ip += ain;
         op += aout;
     }
-    unsafe {
-        libdeflate_free_decompressor(d);
-        libc::munmap(inp.as_ptr() as *mut _, csize);
-    }
+    unsafe { libdeflate_free_decompressor(d) };
+    drop(mapped);
     if ok {
         Some(op)
     } else {
@@ -291,21 +504,17 @@ fn parse_size(s: &str) -> usize {
 }
 
 fn mem_available() -> usize {
-    std::fs::read_to_string("/proc/meminfo")
-        .ok()
-        .and_then(|s| {
-            s.lines()
-                .find(|l| l.starts_with("MemAvailable:"))
-                .and_then(|l| l.split_whitespace().nth(1)?.parse::<usize>().ok())
-        })
-        .map(|kb| kb * 1024)
-        .unwrap_or(8 << 30)
+    plat::mem_available().unwrap_or(8 << 30)
 }
 
 fn usage() -> ! {
     eprintln!(
         "usage: karyosort-rs -c SELECTION --output OUT [-j THREADS] [-m MEM] [--coarse 4096] [--tau 32]\n\
-         \x20              [--timings] [--stats] INPUT.bed[.gz]..."
+         \x20              [--timings] [--stats] INPUT.bed[.gz]...\n\
+         Keeps the lines whose chromosome is in SELECTION and sorts them in that order, then by start\n\
+         and end (ties keep input order). In memory only: exit status 3 means the input is too large\n\
+         or outside the fast path; use `karyosort` (Python) for those inputs.\n\
+         karyosort-rs --version | --help"
     );
     exit(2)
 }
@@ -334,6 +543,11 @@ fn main() {
             "--tau" => tau = val().parse().unwrap_or_else(|_| usage()),
             "--timings" => timings = true,
             "--stats" => stats = true,
+            "-V" | "--version" => {
+                println!("karyosort-rs {}", env!("CARGO_PKG_VERSION"));
+                exit(0)
+            }
+            "-h" | "--help" => usage(),
             _ if a.starts_with('-') && a.len() > 1 => usage(),
             _ => ins.push(a.to_string()),
         }
@@ -353,7 +567,7 @@ fn main() {
     let k = sel.names.len();
 
     // ---- reserve one virtual region for all inputs
-    let pg = 4096usize;
+    let pg = plat::page_size();
     let mut inputs: Vec<Input> = Vec::new();
     let (mut total_cap, mut est_text) = (0usize, 0usize);
     for p in &ins {
@@ -363,11 +577,11 @@ fn main() {
         });
         let fsize = f.metadata().map(|m| m.len() as usize).unwrap_or(0);
         let mut m = [0u8; 2];
-        let gz = fsize >= 2 && f.read_exact_at(&mut m, 0).is_ok() && m == [0x1f, 0x8b];
+        let gz = fsize >= 2 && plat::read_exact_at(&f, &mut m, 0).is_ok() && m == [0x1f, 0x8b];
         let est = if gz { gz_estimate(&f, fsize) } else { fsize };
         let c = if gz { est.max(32 * fsize) + (1 << 20) } else { fsize + 1 };
         let c = (c + pg - 1) / pg * pg + pg;
-        inputs.push(Input { path: p.clone(), gz, fsize, cap: c, base: total_cap });
+        inputs.push(Input { path: p.clone(), gz, fsize, est, cap: c, base: total_cap });
         total_cap += c;
         est_text += est;
     }
@@ -382,29 +596,33 @@ fn main() {
     if total_cap as u64 > (1u64 << 40) - 1 {
         die("inputs too large for 40-bit offsets");
     }
-    let base: *mut u8 = unsafe {
-        let m = libc::mmap(
-            std::ptr::null_mut(),
-            total_cap,
-            libc::PROT_READ | libc::PROT_WRITE,
-            libc::MAP_PRIVATE | libc::MAP_ANONYMOUS | libc::MAP_NORESERVE,
-            -1,
-            0,
-        );
-        if m == libc::MAP_FAILED {
-            die("cannot reserve address space");
-        }
-        m as *mut u8
-    };
+    let base: *mut u8 = plat::reserve(total_cap).unwrap_or_else(|| die("cannot reserve address space"));
     let bp = P(base);
     let lens: Vec<AtomicUsize> = (0..inputs.len()).map(|_| AtomicUsize::new(0)).collect();
     let err = AtomicUsize::new(0);
     par_for(inputs.len(), threads, 1, || (), |_, i| {
         let inp = &inputs[i];
-        let dst = unsafe { std::slice::from_raw_parts_mut(bp.at(inp.base), inp.cap) };
+        let at = unsafe { bp.at(inp.base) };
+        // only the committed part of the region is ever turned into a slice
+        let dst = |n: usize| unsafe { std::slice::from_raw_parts_mut(at, n) };
         let mut len = 0usize;
         if inp.gz {
-            match gunzip_into(&inp.path, &mut dst[..inp.cap - 1]) {
+            // Unix: one attempt with the whole capacity. Windows: commit the size estimate first,
+            // and the whole capacity only if the data turn out larger.
+            let full = inp.cap - 1;
+            let first = if cfg!(windows) { (inp.est + (1 << 20)).min(full) } else { full };
+            let mut got = None;
+            for lim in [first, full] {
+                if !plat::commit(at, lim + 1) {
+                    err.store(3, Relaxed);
+                    return;
+                }
+                got = gunzip_into(&inp.path, dst(lim));
+                if got.is_some() || lim == full {
+                    break;
+                }
+            }
+            match got {
                 Some(n) => len = n,
                 None => {
                     err.store(1, Relaxed);
@@ -414,29 +632,20 @@ fn main() {
         } else if inp.fsize > 0 {
             let f = File::open(&inp.path).unwrap_or_else(|_| die("cannot open input"));
             let mut last = [0u8; 1];
-            if f.read_exact_at(&mut last, (inp.fsize - 1) as u64).is_err() {
+            if plat::read_exact_at(&f, &mut last, (inp.fsize - 1) as u64).is_err() {
                 err.store(2, Relaxed);
                 return;
             }
-            if last[0] == b'\n' {
-                unsafe {
-                    let m = libc::mmap(
-                        dst.as_mut_ptr() as *mut _,
-                        inp.fsize,
-                        libc::PROT_READ,
-                        libc::MAP_PRIVATE | libc::MAP_FIXED,
-                        f.as_raw_fd(),
-                        0,
-                    );
-                    if m == libc::MAP_FAILED {
-                        err.store(2, Relaxed);
-                        return;
-                    }
-                    libc::madvise(m, inp.fsize, libc::MADV_WILLNEED);
+            // a newline-terminated file is mapped in place (Unix); otherwise it is read
+            if !(last[0] == b'\n' && plat::map_file_at(&f, at, inp.fsize)) {
+                if !plat::commit(at, inp.fsize + 1) {
+                    err.store(3, Relaxed);
+                    return;
                 }
-            } else if f.read_exact_at(&mut dst[..inp.fsize], 0).is_err() {
-                err.store(2, Relaxed);
-                return;
+                if plat::read_exact_at(&f, dst(inp.fsize), 0).is_err() {
+                    err.store(2, Relaxed);
+                    return;
+                }
             }
             len = inp.fsize;
         }
@@ -449,6 +658,7 @@ fn main() {
     match err.load(Relaxed) {
         1 => die("gzip output larger than the reserved size"),
         2 => die("cannot read input"),
+        3 => die("cannot allocate memory for the input"),
         _ => {}
     }
     let s_bytes: usize = lens.iter().map(|l| l.load(Relaxed)).sum();
@@ -723,8 +933,7 @@ fn main() {
     let mut spare: Vec<Vec<u8>> = vec![vec![0u8; wcap], vec![0u8; wcap]];
     let mut writer: Option<std::thread::JoinHandle<(Vec<u8>, bool)>> = None;
     let mut werr = false;
-    // early write-back only for outputs that are large relative to free memory: on a slow disk it
-    // makes the write run at disk speed instead of page-cache speed
+    // early write-back only for outputs larger than a quarter of available memory (see plat::write_all_at)
     let flush_early = obyte[b_tot] > mem_available() / 4;
     for w in 0..wq.len() - 1 {
         let off0 = obyte[pb[wq[w]]];
@@ -751,11 +960,7 @@ fn main() {
         if n > 0 {
             let f = std::sync::Arc::clone(&out);
             writer = Some(std::thread::spawn(move || {
-                let e = f.write_all_at(&buf[..n], off0 as u64).is_err();
-                // start write-back now so dirty pages do not accumulate (large outputs only)
-                if flush_early {
-                    unsafe { libc::sync_file_range(f.as_raw_fd(), off0 as i64, n as i64, libc::SYNC_FILE_RANGE_WRITE) };
-                }
+                let e = plat::write_all_at(&f, &buf[..n], off0 as u64, flush_early).is_err();
                 (buf, e)
             }));
         } else {

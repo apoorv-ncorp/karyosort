@@ -5,23 +5,32 @@ on:
   pull_request:
 
 jobs:
-  python:
-    runs-on: ubuntu-latest
+  # karyosort (Python) and karyosort-rs on Linux, macOS and Windows
+  cross-platform:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ["3.10", "3.13"]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: System tools (mawk, GNU sort, gzip)
-        run: sudo apt-get update && sudo apt-get install -y mawk coreutils gzip
-      - name: Install KaryoSort + test dependencies
+          python-version: ${{ matrix.python }}
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install KaryoSort
+        run: python -m pip install .
+      - name: Build karyosort-rs
+        run: cargo build --release --locked --manifest-path native/rust/Cargo.toml
+      - name: Test
+        shell: bash
         run: |
-          python -m venv .venv
-          .venv/bin/pip install . polars
-      - name: Test suite (Python implementation and fallback engine)
-        run: PYTHON=.venv/bin/python bash tests/run_tests.sh
+          ext=""; [ "$RUNNER_OS" = Windows ] && ext=.exe
+          KARYOSORT_RS="$PWD/native/rust/target/release/karyosort-rs$ext" python tests/test_cross_platform.py
 
-  native:
+  # full suites against GNU sort: Python implementation, fallback engine, C and Rust ports
+  linux-suites:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
@@ -29,13 +38,44 @@ jobs:
         with:
           python-version: "3.12"
       - uses: dtolnay/rust-toolchain@stable
-      - name: System tools
+      - name: System tools (mawk, GNU sort, gzip, gcc)
         run: sudo apt-get update && sudo apt-get install -y mawk coreutils gzip build-essential
-      - name: Python deps (reference outputs and synthetic data)
+      - name: Install KaryoSort + test dependencies
         run: |
           python -m venv .venv
           .venv/bin/pip install . polars
+      - name: Test suite (Python implementation and fallback engine)
+        run: PYTHON=.venv/bin/python bash tests/run_tests.sh
       - name: Build C and Rust ports
         run: bash native/build.sh "$PWD/build"
       - name: Native test suite
         run: PYTHON=.venv/bin/python TEST_TMP="$RUNNER_TEMP" bash native/test_native.sh "$PWD/build/bin"
+
+  # the installers, against the source tree
+  installers:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v6   # v6.0.3+ supports SHA-256 repositories (this one is SHA-256)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: install.sh --source
+        if: runner.os != 'Windows'
+        run: |
+          sh install.sh --source . --home "$RUNNER_TEMP/ks" --bin-dir "$RUNNER_TEMP/bin"
+          "$RUNNER_TEMP/bin/karyosort" --version
+          "$RUNNER_TEMP/bin/karyosort-rs" --version
+          sh install.sh --home "$RUNNER_TEMP/ks" --bin-dir "$RUNNER_TEMP/bin" --uninstall
+      - name: install.ps1 -Source
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          ./install.ps1 -Source . -InstallDir "$env:RUNNER_TEMP\ks" -NoModifyPath
+          & "$env:RUNNER_TEMP\ks\bin\karyosort.cmd" --version
+          & "$env:RUNNER_TEMP\ks\bin\karyosort-rs.exe" --version
+          ./install.ps1 -InstallDir "$env:RUNNER_TEMP\ks" -Uninstall

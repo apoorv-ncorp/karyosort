@@ -86,7 +86,7 @@ dataset: snp151common.bed.gz   lines: 15175044  repeats: 3  glds-mem: 9G
 | B1_GLDS-Rust | 16.74 (6253) 15.23 (6253) 20.14 (6252) | 16.74 | ok |
 | B1_GLDS-py | 28.57 (11604) 76.43 (11046) 55.29 (10164) | 55.29 | ok |
 | B2_GNU_sort | 67.73 (3990) 71.96 (3990) 59.20 (3990) | 67.73 | ok |
-| B3_sort-bed | | - | FAILED: Error on line 17 in /home/apoor/qbs/extout/snp/plain.bed. Genomic end coordinate |
+| B3_sort-bed | | - | FAILED: Error on line 17 in ~/qbs/extout/snp/plain.bed. Genomic end coordinate |
 | B4_bedSort | 43.85 (6908) 43.89 (6907) 35.35 (6908) | 43.85 | ok |
 | B5_grit | 20.02 (6672) 21.63 (6683) 18.73 (6841) | 20.02 | ok |
 
@@ -109,7 +109,7 @@ dataset: atac_pbmc10k.bed.gz   lines: 257638540  repeats: 1  glds-mem: default
 | A1_GLDS-Rust | | - | declined: over memory budget (exit 3) |
 | A1_GLDS-py | 109.05 (4129) | 109.05 | ok |
 | A2_GNU_sort | 311.37 (4097) | 311.37 | ok |
-| A3_bedtk | | - | FAILED:      29971 Segmentation fault         | /home/apoor/tools/bedtk/bedtk sort -s /h |
+| A3_bedtk | | - | FAILED:      29971 Segmentation fault         | ~/tools/bedtk/bedtk sort -s /h |
 | A4_gsort | 325.93 (6520) | 325.93 | ok |
 | A5_grit | | - | FAILED (memory limit 11 GiB) |
 
@@ -134,5 +134,5 @@ correctness (A vs A2_GNU_sort; B vs B2_GNU_sort): same line multiset | (chrom,st
 | 112000000 | GLDS-py | 11.52 (7627) 11.16 (7701) | 11.16 | ok |
 | 112000000 | GLDS-C | 4.29 (6482) 14.67 (6482) | 4.29 | ok |
 | 112000000 | GLDS-Rust | 11.87 (6483) 9.65 (6482) | 9.65 | ok |
-| 112000000 | grit | | - | FAILED:      37257 Aborted                    | /home/apoor/.cargo/bin/grit so |
+| 112000000 | grit | | - | FAILED:      37257 Aborted                    | ~/.cargo/bin/grit so |
 ALL DONE Fri Nov  6 09:04:43 UTC 2026

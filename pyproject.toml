@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "karyosort"
-version = "1.0.0"
+version = "1.1.0"
 description = "Filter BED files to a chromosome selection and sort them in that order (then start, end) at near-I/O speed; byte-identical to `sort -s`."
 readme = "README.md"
 license = "MIT"
@@ -21,6 +21,9 @@ keywords = ["bioinformatics", "BED", "genomic intervals", "sorting", "radix sort
 classifiers = [
   "Programming Language :: Python :: 3",
   "Operating System :: POSIX :: Linux",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Environment :: Console",
   "Topic :: Scientific/Engineering :: Bio-Informatics",
   "Intended Audience :: Science/Research",
 ]
@@ -30,10 +33,11 @@ bench = ["polars>=1.0"]
 
 [project.scripts]
 karyosort = "karyosort:main"
+karyosort-verify = "karyosort_verify:main"
 
 [project.urls]
 Homepage = "https://github.com/apoorv-ncorp/karyosort"
 Issues = "https://github.com/apoorv-ncorp/karyosort/issues"
 
 [tool.setuptools]
-py-modules = ["karyosort"]
+py-modules = ["karyosort", "karyosort_verify"]

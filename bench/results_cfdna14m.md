@@ -5,7 +5,7 @@ Run: 2026-12-04, Intel Core Ultra 9 275HX, WSL2 (15 GB visible), 24 threads. Raw
 - **Source:** plasma cfDNA of a healthy donor, sample IH02 of Snyder et al. 2016 (*Cell* 164:57–68), GEO GSE71378, SRA SRR2130051, single-stranded library. hg38 fragments as processed by FinaleDB (entry EE86275; Zheng et al. 2021, *Bioinformatics* 37:2502–2503), public download without login:
   `https://s3.us-east-2.amazonaws.com/finaledb.epifluidlab.cchmc.org/entries/EE86275/hg38/EE86275.hg38.frag.tsv.bgz`
   (2,570,392,725 bytes, md5 `399c2aad164be60060119a53e4d84d27`, 456.7 M fragments; columns chrom, start, end, MAPQ, strand).
-- **Subset:** `bench/prep_cfdna.sh` takes a seeded Bernoulli sample, shuffles it by a seeded random key, keeps 13,835,737 lines (the size of the original course dataset), writes BED6 (`chrom start end . MAPQ strand`) and splits the lines alternately into `shuf.a.bed.gz` and `shuf.b.bed.gz` (`gzip -6`, 70.1 MB each).
+- **Subset:** `bench/prep_cfdna.sh` takes a seeded Bernoulli sample, shuffles it by a seeded random key, keeps 13,835,737 lines, writes BED6 (`chrom start end . MAPQ strand`) and splits the lines alternately into `shuf.a.bed.gz` and `shuf.b.bed.gz` (`gzip -6`, 70.1 MB each).
 - **Properties:**
   - 426.7 MB of text; 13,780,382 lines (424.9 MB) on chr1–22, X, Y; 55,355 lines on 116 other contigs;
   - fragment lengths 2–431 bp (99.993% in 24–700 bp); mononucleosomal peak 167 bp; short-fragment peak 53 bp; 26.1% of fragments < 100 bp;

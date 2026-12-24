@@ -1,6 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-25)
+**Install and platforms**
+- One-line installers for Linux and macOS (`install.sh`) and Windows (`install.ps1`). They install `karyosort`, `karyosort-rs` and `karyosort-verify` without administrator rights, verify SHA-256 checksums, and support `--uninstall`.
+- Prebuilt `karyosort-rs` binaries on each GitHub release: Linux x86_64 and ARM64 (glibc 2.17 or later), macOS Apple silicon and Intel, Windows x64.
+- `karyosort` (Python) now runs on Windows and macOS as well as Linux: binary-mode output on Windows, positional writes without `pwrite`, and available-memory detection on all three systems.
+- `karyosort-rs` now builds on Linux, macOS and Windows (the operating-system calls are in one module) and has `--version` and `--help`.
+
+**Behaviour**
+- New portable engine (pure Python). `karyosort` switches to it automatically for inputs outside the fast path, so no bash fallback is needed. Such inputs are malformed or non-numeric fields, coordinates of 2^36 or more, intervals of 1 Mb or longer, or more than 127 selected chromosomes. Its output is still byte-identical to `sort -s`.
+  - `--engine fast` keeps the old behaviour (exit status 3), and `quick_bed_sort.sh` uses it.
+- New command `karyosort-verify` (same checker as `verify.py`).
+- `-s` is optional when `--output` is given.
+- `karyosort` refuses to write its output over one of its inputs.
+
+**Tests**
+- `tests/test_cross_platform.py` runs on Linux, macOS and Windows in CI. The installers are tested in CI too.
+
+**Fixes and verification since the 1.0.0 code**
 - Fix: the bash fallback engine (`quick_bed_sort.sh -e bash`, also used automatically when Numba is missing) merged the last line of an input file that has no final newline into the first line of the next input file. Each input now ends with a newline before filtering.
 - Fix: `karyosort.py --output /dev/null` (or another device) failed at the end: the output is truncated only when it is a regular file, and external mode puts its spill directory in the system temp directory when the output's directory is not writable.
 - Native ports: early write-back (`sync_file_range`) only when the output is larger than a quarter of available memory. On slow disks (4-vCPU cloud VMs) it made every write run at disk speed, so the ports were 1.3-1.5x slower than the Python version (2x faster when writing to `/dev/null`). Output unchanged.
@@ -8,6 +25,9 @@
 - Benchmark workflow `.github/workflows/benchmark.yml` (`bench/ci_platform.sh`): cfDNA-14M on x86-64 and Arm64 GitHub runners, with warm and cold page cache and thread scaling.
 - `native/build.sh` builds on Arm64: it compiles libdeflate's `arm` CPU-feature code instead of the `x86` code.
 - CI: `actions/checkout` v4 -> v6. The repository uses SHA-256 object IDs, which checkout supports from v6.0.3; v4 failed before any test ran.
+- `bench/rebuild_cfdna14m.sh`: rebuilds the paper's cfDNA-14M files exactly from the public FinaleDB file and a line index deposited on Zenodo. `bench/prep_cfdna.sh` alone gives different subsets on different mawk builds.
+- The decorate-sort-undecorate baseline (`bench/pdf_baseline.sh`) is no longer distributed; `bench/benchmark.sh` runs it only if present.
+
 
 ## 1.0.0 (2026-11-06)
 First public release.

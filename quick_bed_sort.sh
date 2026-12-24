@@ -88,7 +88,7 @@ case "$ENGINE" in
   bash) bash_engine "$@" ;;
   karyosort|glds|auto)
     set +e
-    "$PY" "$HERE/karyosort.py" -s "$SAMPLE" -c "$SEL" -n "$tag" -o "$OUTDIR" -j "$THREADS" ${MEM:+--mem "$MEM"} $TIMINGS "$@"
+    "$PY" "$HERE/karyosort.py" --engine fast -s "$SAMPLE" -c "$SEL" -n "$tag" -o "$OUTDIR" -j "$THREADS" ${MEM:+--mem "$MEM"} $TIMINGS "$@"
     rc=$?
     set -e
     if [[ $rc -eq 0 ]]; then exit 0; fi

@@ -22,7 +22,7 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PY="${PYTHON:-$HERE/.venv/bin/python}"
 DATA="$1"; SEL="$2"; GEN="$3"; OUT="$4"; REP="$5"     # DATA may hold several space-separated files
 BIG="${BIG:-0}"; LIMIT_KB="${LIMIT_KB:-11534336}"; TMO="${TMO:-1800}"
-NATIVE="${NATIVE:-$HOME/qbs/native/build/bin}"
+NATIVE="${NATIVE:-$HERE/native/build/bin}"
 MEMOPT=""; [[ -n "${KS_MEM:-}" ]] && MEMOPT="--mem $KS_MEM"
 GNUSORT="$(command -v gnusort || echo sort)"
 BEDTK="${BEDTK:-$(command -v bedtk || echo "$HOME/tools/bedtk/bedtk")}"
