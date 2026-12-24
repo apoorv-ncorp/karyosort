@@ -998,21 +998,18 @@ None.
 A.S. conceived the study, designed the method, implemented and tested the software, performed the benchmarks, and wrote and approved the manuscript.
 
 ### Use of AI tools
-‹Review and keep or adapt; journals require an accurate disclosure.›
-
-The author used Claude (Anthropic; model Claude Opus 5.5, accessed through the Claude Code command-line tool, November 2026) as an assistant for:
-- implementing and refactoring code: the Python implementation, the C and Rust ports, the benchmark and test scripts;
+The author used Claude (Anthropic; model Claude Opus 5.5, through the Claude Code command-line tool, November–December 2026) as an assistant for:
+- writing and refactoring code: the Python implementation, the C and Rust ports, the installers, and the benchmark, test and CI scripts;
+- running and diagnosing benchmarks, including the investigation of the uutils `sort`, grit and native write-path problems reported here;
 - searching the literature and checking references;
-- drafting and editing manuscript text and figures.
+- drafting and editing the manuscript text and figures.
 
-The author made the design decisions and reviewed all AI-assisted code and text. The author validated the software:
-- with independent test suites, 18 checks (Python) and 32 checks (native ports);
-- by checking every benchmark output byte for byte against an independent GNU `sort -s` reference.
+The author made the design decisions, and reviewed and approved all AI-assisted code and text. The software was validated with independent test suites (18 Linux checks for the Python implementation, 32 for the native ports, 13 cross-platform checks in CI on Linux, macOS and Windows). Every benchmark output was also checked byte for byte against an independent GNU `sort -s` reference.
 
-The author takes full responsibility for the content.
+The author takes full responsibility for the content of this article.
 
 ### Acknowledgements
-‹Optional.›
+Not applicable.
 
 ## References
 1. Quinlan AR, Hall IM. BEDTools: a flexible suite of utilities for comparing genomic features. *Bioinformatics.* 2010;26(6):841–842. doi:10.1093/bioinformatics/btq033
@@ -1198,4 +1195,4 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
 - [x] Licence: MIT. The root `LICENSE` now has the MIT text (2026-12-25). It was Apache-2.0, added by GitHub's initial commit, while `pyproject.toml`, `CITATION.cff`, `native/rust/Cargo.toml`, the manuscript and the release bundle all declared MIT.
 - [x] Replace `OWNER` with `apoorv-ncorp` in the root `pyproject.toml`, `CITATION.cff` and `CONTRIBUTING.md`, the application note and the bioRxiv form (2026-12-24).
 - [x] Archive the release on Zenodo: v1.1.0 (tag on commit d2936cf), doi:10.5281/zenodo.25615687; concept DOI (all versions) doi:10.5281/zenodo.25615686. The release workflow attached the native binaries, wheel, installers and SHA256SUMS. The one-line installer was tested against the release.
-- [ ] Fill in or remove the remaining ‹…› items: *Use of AI tools* (review) and *Acknowledgements*.
+- [ ] Review the *Use of AI tools* statement (updated 2026-12-25 to cover November–December 2026) and the *Acknowledgements* ("Not applicable."); change either if it does not match what happened.
