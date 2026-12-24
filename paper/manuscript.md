@@ -1189,7 +1189,7 @@ We repeated every experiment of §3.3 and §3.6–§3.10 on it (`bench/results_p
 - [x] Resolve reference 43's author: Manish Kumar Bobbili (GitHub profile and `Cargo.toml` of manish59/grit). The crate is `grit-genomics` 0.1.1; the repository has no tagged releases.
 - [x] Final name: KaryoSort. It replaced GLDS, which collides with NASA GeneLab accession IDs (the old checklist line had the two names swapped).
 - [x] Public repository: https://github.com/apoorv-ncorp/karyosort (`git remote`, release bundle).
-- [ ] Licence: the manuscript, `pyproject.toml`, `CITATION.cff` and `github_release/karyosort/LICENSE` say MIT, but the repository root `LICENSE` is Apache-2.0, added by GitHub's initial commit. Make them agree before release.
+- [x] Licence: MIT. The root `LICENSE` now has the MIT text (2026-12-25). It was Apache-2.0, added by GitHub's initial commit, while `pyproject.toml`, `CITATION.cff`, `native/rust/Cargo.toml`, the manuscript and the release bundle all declared MIT.
 - [x] Replace `OWNER` with `apoorv-ncorp` in the root `pyproject.toml`, `CITATION.cff` and `CONTRIBUTING.md`, the application note and the bioRxiv form (2026-12-24).
 - [ ] Archive release v1.0.0 on Zenodo and fill in ‹Zenodo DOI› (Availability; Declarations).
 - [ ] Fill in or remove the remaining ‹…› items: *Use of AI tools* (review) and *Acknowledgements*.
