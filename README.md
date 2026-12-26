@@ -198,7 +198,7 @@ See `CONTRIBUTING.md` for how to report problems and send changes, and `RELEASIN
 
 ## Citation
 
-If you use KaryoSort, please cite the archived software: Singh A. *KaryoSort* (version 1.1.1). Zenodo, 2026. doi:[10.5281/zenodo.25616869](https://doi.org/10.5281/zenodo.25616869). For all versions, use doi:[10.5281/zenodo.25615686](https://doi.org/10.5281/zenodo.25615686). Details are in `CITATION.cff`.
+If you use KaryoSort, please cite the archived software: Singh A. *KaryoSort* (version 1.1.2). Zenodo, 2026. doi:[10.5281/zenodo.25653652](https://doi.org/10.5281/zenodo.25653652). For all versions, use doi:[10.5281/zenodo.25615686](https://doi.org/10.5281/zenodo.25615686). Details are in `CITATION.cff`.
 
 ## License
 
