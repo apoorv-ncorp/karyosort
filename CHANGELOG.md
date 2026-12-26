@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2 (2026-12-26)
+Licence notices for the prebuilt binaries; **no changes to the code or its output**.
+- Added `THIRD_PARTY_LICENSES` (libdeflate, libdeflate-sys, memchr, libc, Rust standard library) and included it in the `karyosort-rs` release archives.
+
 ## 1.1.1 (2026-12-25)
 Repository cleanup for the archived release; **no changes to the code or its output**.
 - The manuscript, its build scripts and figures, and the journal-submission drafts are no longer in the repository; the manuscript is on bioRxiv. `paper/make_figures.py` stays.

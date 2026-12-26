@@ -76,7 +76,7 @@ jobs:
         run: |
           name="karyosort-rs-${{ matrix.target }}"
           mkdir "$name"
-          cp LICENSE README.md "$name/"
+          cp LICENSE THIRD_PARTY_LICENSES README.md "$name/"
           if [ "$RUNNER_OS" = Windows ]; then
             cp "native/rust/target/${{ matrix.target }}/release/karyosort-rs.exe" "$name/"
             7z a -tzip "$name.zip" "$name" > /dev/null

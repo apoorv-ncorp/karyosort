@@ -202,4 +202,4 @@ If you use KaryoSort, please cite the archived software: Singh A. *KaryoSort* (v
 
 ## License
 
-MIT; see `LICENSE`.
+MIT; see `LICENSE`. The prebuilt `karyosort-rs` binaries include third-party code (libdeflate and others); see `THIRD_PARTY_LICENSES`.

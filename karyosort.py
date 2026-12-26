@@ -40,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
-__version__ = "1.1.1"
+__version__ = "1.1.2"
 EXIT_FALLBACK = 3
 
 try:
